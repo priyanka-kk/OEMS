@@ -1,0 +1,140 @@
+<div class="container mt-4">
+
+  <h2 class="mb-4">Exam Management</h2>
+
+  @if (successMessage) {
+    <div class="alert alert-success">{{ successMessage }}</div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-danger">{{ errorMessage }}</div>
+  }
+
+  <div class="card mb-4">
+    <div class="card-header">
+      <h4>Create New Exam</h4>
+    </div>
+
+    <div class="card-body">
+
+      <form [formGroup]="examForm" (ngSubmit)="saveExam()">
+
+        <div class="mb-3">
+          <label class="form-label">Exam Title</label>
+          <input class="form-control" formControlName="title">
+
+          @if (examForm.controls.title.touched &&
+               examForm.controls.title.invalid) {
+            <small class="text-danger">Exam title is required.</small>
+          }
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Subject</label>
+
+          <select class="form-select" formControlName="subject">
+            <option [ngValue]="null">Select Subject</option>
+
+            @for (subject of subjects; track subject.id) {
+              <option [ngValue]="subject.id">
+                {{ subject.subject_name }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Description</label>
+          <textarea class="form-control"
+                    rows="3"
+                    formControlName="description"></textarea>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Duration (Minutes)</label>
+          <input type="number"
+                 class="form-control"
+                 formControlName="duration">
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Start Date and Time</label>
+            <input type="datetime-local"
+                   class="form-control"
+                   formControlName="start_time">
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">End Date and Time</label>
+            <input type="datetime-local"
+                   class="form-control"
+                   formControlName="end_time">
+          </div>
+        </div>
+
+        <div class="form-check mb-3">
+          <input type="checkbox"
+                 class="form-check-input"
+                 id="published"
+                 formControlName="is_published">
+          <label class="form-check-label" for="published">
+            Publish Exam
+          </label>
+        </div>
+
+        <button type="submit"
+                class="btn btn-primary"
+                [disabled]="examForm.invalid || isSaving">
+          {{ isSaving ? 'Saving...' : 'Create Exam' }}
+        </button>
+
+      </form>
+    </div>
+  </div>
+
+  <h4 class="mb-3">Registered Exams</h4>
+
+  @if (isLoading) {
+    <p>Loading exams...</p>
+  }
+
+  @if (!isLoading && exams.length > 0) {
+    <div class="table-responsive">
+      <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+          <tr>
+            <th>ID</th>
+            <th>Exam Title</th>
+            <th>Subject</th>
+            <th>Duration</th>
+            <th>Start Time</th>
+            <th>End Time</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (exam of exams; track exam.id) {
+            <tr>
+              <td>{{ exam.id }}</td>
+              <td>{{ exam.title }}</td>
+              <td>{{ exam.subject_name }}</td>
+              <td>{{ exam.duration }} minutes</td>
+              <td>{{ exam.start_time | date:'short' }}</td>
+              <td>{{ exam.end_time | date:'short' }}</td>
+              <td>
+                {{ exam.is_published ? 'Published' : 'Unpublished' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (!isLoading && exams.length === 0) {
+    <p>No exams found.</p>
+  }
+
+</div>

@@ -52,3 +52,5 @@ dist/
 
 # Frontend build output
 coverage/
+
+oemsfrontend_backup/
