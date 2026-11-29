@@ -1,0 +1,38 @@
+from django.urls import path
+from .views import (
+    StartExamView,
+    SaveAnswerView,
+    SubmitExamView,
+    ResultDetailView,
+    AttemptQuestionsView
+)
+
+urlpatterns=[
+    path('exams/<int:exam_id>/start/',
+         StartExamView.as_view(),
+         name='start-exam'
+    ),
+
+    path('answers/save/',
+         SaveAnswerView.as_view(),
+         name='save-answer'
+
+    ),
+
+    path('attempts/<int:attempt_id>/submit/',
+         SubmitExamView.as_view(),
+         name='submit-exam'
+    ),
+
+    path('attempts/<int:attempt_id>/result/',
+         ResultDetailView.as_view(),
+         name='result-detail'
+
+    ),
+
+    path('attempts/<int:attempt_id>/questions/',
+         AttemptQuestionsView.as_view(),
+         name='attempt-questions'
+    ),
+
+]
