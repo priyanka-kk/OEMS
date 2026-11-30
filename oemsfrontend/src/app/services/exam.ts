@@ -141,4 +141,22 @@ updateExam(id: number, examData: UpdateExam): Observable<Exam> {
     );
   }
 }
+
+//delete the existing exam
+deleteExam(id: number): Observable<void> {
+  try {
+    return this.http.delete<void>(
+      `${this.apiUrl}${id}/`,
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to delete exam.')
+    );
+  }
+}
 }

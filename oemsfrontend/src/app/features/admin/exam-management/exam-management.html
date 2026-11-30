@@ -12,7 +12,7 @@
 
   <div class="card mb-4">
     <div class="card-header">
-      <h4>Create New Exam</h4>
+      <h4>{{ editingExamId !== null ? 'Edit Exam' : 'Create New Exam' }}</h4>
     </div>
 
     <div class="card-body">
@@ -83,11 +83,25 @@
           </label>
         </div>
 
-        <button type="submit"
-                class="btn btn-primary"
-                [disabled]="examForm.invalid || isSaving">
-          {{ isSaving ? 'Saving...' : 'Create Exam' }}
+        <button
+          type="submit"
+          class="btn btn-primary me-2"
+          [disabled]="examForm.invalid || isSaving">
+
+          {{ isSaving ? 'Saving...' :
+             editingExamId !== null ? 'Update Exam' : 'Create Exam' }}
+
         </button>
+
+        @if (editingExamId !== null) {
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cancelEdit()"
+            [disabled]="isSaving">
+            Cancel
+          </button>
+        }
 
       </form>
     </div>
@@ -111,6 +125,7 @@
             <th>Start Time</th>
             <th>End Time</th>
             <th>Status</th>
+            <th>Action</th>
           </tr>
         </thead>
 
@@ -125,6 +140,24 @@
               <td>{{ exam.end_time | date:'short' }}</td>
               <td>
                 {{ exam.is_published ? 'Published' : 'Unpublished' }}
+              </td>
+              <td>
+
+                <button
+                  type="button"
+                  class="btn btn-warning btn-sm"
+                  (click)="editExam(exam)"
+                  [disabled]="isSaving">
+                  Edit
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm ms-2"
+                  (click)="deleteExam(exam)"
+                  [disabled]="isSaving">
+                  Delete
+                </button>
               </td>
             </tr>
           }
