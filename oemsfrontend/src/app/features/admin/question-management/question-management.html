@@ -1,0 +1,286 @@
+
+
+<div class="container mt-4">
+
+  <h3 class="mb-4">Question Management</h3>
+
+  <!-- Success Message -->
+  <div *ngIf="successMessage" class="alert alert-success">
+    {{ successMessage }}
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Add Question Form -->
+  <div class="card mb-4">
+
+    <div class="card-header bg-primary text-white">
+      <h5 class="mb-0">Add New Question</h5>
+    </div>
+
+    <div class="card-body">
+
+      <form [formGroup]="questionForm" (ngSubmit)="saveQuestion()">
+
+        <!-- Subject -->
+        <div class="mb-3">
+          <label class="form-label">Subject</label>
+
+          <select
+            class="form-select"
+            formControlName="subject">
+
+            <option [ngValue]="null">Select Subject</option>
+
+            <option
+              *ngFor="let subject of subjects"
+              [ngValue]="subject.id">
+              {{ subject.subject_name }}
+            </option>
+
+          </select>
+
+          <small
+            class="text-danger"
+            *ngIf="questionForm.get('subject')?.touched &&
+                   questionForm.get('subject')?.invalid">
+            Please select a subject.
+          </small>
+        </div>
+
+        <!-- Question -->
+        <div class="mb-3">
+          <label class="form-label">Question</label>
+
+          <textarea
+            class="form-control"
+            rows="3"
+            formControlName="question_text"
+            placeholder="Enter your question">
+          </textarea>
+
+          <small
+            class="text-danger"
+            *ngIf="questionForm.get('question_text')?.touched &&
+                   questionForm.get('question_text')?.invalid">
+            Question is required.
+          </small>
+        </div>
+
+        <!-- Difficulty -->
+        <div class="mb-3">
+          <label class="form-label">Difficulty</label>
+
+          <select
+            class="form-select"
+            formControlName="difficulty">
+
+            <option value="EASY">Easy</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="HARD">Hard</option>
+
+          </select>
+        </div>
+
+        <hr>
+
+        <h6>Answer Options</h6>
+
+        <!-- Option 1 -->
+        <div class="mb-3">
+          <label class="form-label">Option 1</label>
+
+          <input
+            type="text"
+            class="form-control"
+            formControlName="option1"
+            placeholder="Enter option 1">
+        </div>
+
+        <!-- Option 2 -->
+        <div class="mb-3">
+          <label class="form-label">Option 2</label>
+
+          <input
+            type="text"
+            class="form-control"
+            formControlName="option2"
+            placeholder="Enter option 2">
+        </div>
+
+        <!-- Option 3 -->
+        <div class="mb-3">
+          <label class="form-label">Option 3</label>
+
+          <input
+            type="text"
+            class="form-control"
+            formControlName="option3"
+            placeholder="Enter option 3">
+        </div>
+
+        <!-- Option 4 -->
+        <div class="mb-3">
+          <label class="form-label">Option 4</label>
+
+          <input
+            type="text"
+            class="form-control"
+            formControlName="option4"
+            placeholder="Enter option 4">
+        </div>
+
+        <hr>
+
+        <!-- Correct Answer -->
+        <label class="form-label fw-bold">
+          Select Correct Answer
+        </label>
+
+        <div class="form-check mb-2">
+          <input
+            class="form-check-input"
+            type="radio"
+            name="correctOption"
+            [value]="0"
+            formControlName="correctOption">
+
+          <label class="form-check-label">
+            Option 1
+          </label>
+        </div>
+
+        <div class="form-check mb-2">
+          <input
+            class="form-check-input"
+            type="radio"
+            name="correctOption"
+            [value]="1"
+            formControlName="correctOption">
+
+          <label class="form-check-label">
+            Option 2
+          </label>
+        </div>
+
+        <div class="form-check mb-2">
+          <input
+            class="form-check-input"
+            type="radio"
+            name="correctOption"
+            [value]="2"
+            formControlName="correctOption">
+
+          <label class="form-check-label">
+            Option 3
+          </label>
+        </div>
+
+        <div class="form-check mb-3">
+          <input
+            class="form-check-input"
+            type="radio"
+            name="correctOption"
+            [value]="3"
+            formControlName="correctOption">
+
+          <label class="form-check-label">
+            Option 4
+          </label>
+        </div>
+
+        <!-- Submit -->
+        <button
+          type="submit"
+          class="btn btn-success"
+          [disabled]="isSaving">
+
+          {{ isSaving ? 'Saving...' : 'Save Question' }}
+
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-secondary ms-2"
+          (click)="resetForm()"
+          [disabled]="isSaving">
+
+          Reset
+
+        </button>
+
+      </form>
+
+    </div>
+  </div>
+
+  <!-- Questions Table -->
+  <h4 class="mb-3">Registered Questions</h4>
+
+  <div *ngIf="isLoading" class="alert alert-info">
+    Loading questions...
+  </div>
+
+  <div class="table-responsive" *ngIf="!isLoading">
+
+    <table class="table table-bordered table-striped">
+
+      <thead class="table-dark">
+        <tr>
+          <th>ID</th>
+          <th>Question</th>
+          <th>Subject ID</th>
+          <th>Difficulty</th>
+          <th>Options</th>
+          <th>Created At</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        <tr *ngFor="let question of questions">
+
+          <td>{{ question.id }}</td>
+
+          <td>{{ question.question_text }}</td>
+
+          <td>{{ question.subject }}</td>
+
+          <td>{{ question.difficulty }}</td>
+
+          <td>
+            <ul class="mb-0">
+              <li *ngFor="let option of question.options">
+
+                {{ option.option_text }}
+
+                <span
+                  *ngIf="option.is_correct"
+                  class="badge bg-success ms-2">
+                  Correct
+                </span>
+
+              </li>
+            </ul>
+          </td>
+
+          <td>{{ question.created_at | date:'short' }}</td>
+
+        </tr>
+
+        <tr *ngIf="questions.length === 0">
+          <td colspan="6" class="text-center">
+            No questions found.
+          </td>
+        </tr>
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+</div>

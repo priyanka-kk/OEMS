@@ -34,6 +34,13 @@ export interface CreateQuestion {
   options: Option[];
 }
 
+export interface UpdateQuestion {
+  subject?: number;
+  question_text?: string;
+  difficulty?: 'EASY' | 'MEDIUM' | 'HARD';
+  options?: Option[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -77,6 +84,7 @@ export class QuestionService {
     return throwError(() => new Error(message));
   }
 
+  //get the list of questions
   getQuestions(): Observable<Question[]> {
     try {
       return this.http.get<Question[]>(
@@ -94,6 +102,7 @@ export class QuestionService {
     }
   }
 
+  //create a question
   createQuestion(data: CreateQuestion): Observable<Question> {
     try {
       return this.http.post<Question>(
@@ -111,4 +120,28 @@ export class QuestionService {
       );
     }
   }
+
+  //update the question
+  updateQuestion(
+  id: number,
+  data: UpdateQuestion
+): Observable<Question> {
+
+  try {
+    return this.http.patch<Question>(
+      `${this.apiUrl}${id}/`,
+      data,
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to update question.')
+    );
+  }
+}
 }
