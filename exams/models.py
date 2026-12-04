@@ -11,11 +11,6 @@ class Exam(models.Model):
         related_name='exams'
     )
 
-    created_by=models.ForeignKey(
-        'subjects.Subject',
-        on_delete=models.PROTECT,
-        related_name='exams'
-    )
 
     created_by=models.ForeignKey(
         settings.AUTH_USER_MODEL,

@@ -11,6 +11,8 @@ import {
   throwError
 } from 'rxjs';
 
+import { HttpResponse } from '@angular/common/http';
+
 export interface Option {
   id?: number;
   question?: number;
@@ -142,6 +144,26 @@ export class QuestionService {
         ? error
         : new Error('Unable to update question.')
     );
+  }
+}
+
+//delete the question
+deleteQuestion(id: number) {
+  try {
+    return this.http.delete<void>(
+      `${this.apiUrl}${id}/`,
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError((error: HttpErrorResponse) => {
+        console.error('Delete question API error:', error);
+        return throwError(() => new Error(
+          error.error?.detail || 'Unable to delete question. Please try again.'
+        ));
+      })
+    );
+  } catch (error) {
+    console.error('Unexpected delete question error:', error);
+    return throwError(() => new Error('Unable to delete question.'));
   }
 }
 }

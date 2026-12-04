@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 class Question(models.Model):
@@ -6,6 +7,14 @@ class Question(models.Model):
         'subjects.Subject',
         on_delete=models.PROTECT,
         related_name='questions'
+    )
+
+    created_by=models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='created_questions',
+        null=True,
+        blank=True
     )
 
     question_text=models.TextField()

@@ -40,4 +40,4 @@ class ExamQuestionViewSet(viewsets.ModelViewSet):
         return ExamQuestion.objects.select_related(
             'exam', 'question'
         ).filter(exam__created_by=user)
-    permission_classes=[IsExaminerOrAdmin]
+    

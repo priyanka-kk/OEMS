@@ -232,10 +232,11 @@
         <tr>
           <th>ID</th>
           <th>Question</th>
-          <th>Subject ID</th>
+          <th>Subject</th>
           <th>Difficulty</th>
           <th>Options</th>
           <th>Created At</th>
+          <th colspan="2">Actions</th>
         </tr>
       </thead>
 
@@ -247,7 +248,7 @@
 
           <td>{{ question.question_text }}</td>
 
-          <td>{{ question.subject }}</td>
+          <td>{{ getSubjectName(question.subject) }}</td>
 
           <td>{{ question.difficulty }}</td>
 
@@ -268,7 +269,18 @@
           </td>
 
           <td>{{ question.created_at | date:'short' }}</td>
-
+          <td><button
+                type="button"
+                (click)="editQuestion(question)">
+                Edit
+              </button>
+          
+              <button
+                type="button"
+                (click)="deleteQuestion(question)">
+                Delete
+              </button>
+          </td>
         </tr>
 
         <tr *ngIf="questions.length === 0">

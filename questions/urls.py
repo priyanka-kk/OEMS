@@ -5,7 +5,7 @@ from .views import QuestionViewSet,OptionViewSet
 
 router=DefaultRouter()
 
-router.register('questions',QuestionViewSet)
+router.register('questions', QuestionViewSet, basename='question')
 router.register('options',OptionViewSet)
 
 urlpatterns=[

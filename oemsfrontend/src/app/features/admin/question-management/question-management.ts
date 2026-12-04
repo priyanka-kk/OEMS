@@ -81,6 +81,8 @@ export class QuestionManagement implements OnInit {
     this.loadQuestions();
   }
 
+  //subjects
+
   loadSubjects(): void {
     try {
       this.subjectService.getSubjects().subscribe({
@@ -104,6 +106,7 @@ export class QuestionManagement implements OnInit {
     }
   }
 
+  //questions
   loadQuestions(): void {
     this.isLoading = true;
     this.errorMessage = '';
@@ -134,6 +137,86 @@ export class QuestionManagement implements OnInit {
       this.cdr.markForCheck();
     }
   }
+
+  //edit question
+
+editQuestion(question: Question): void {
+  try {
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.editingQuestionId = question.id;
+
+    this.questionForm.patchValue({
+      subject: question.subject,
+      question_text: question.question_text,
+      difficulty: question.difficulty,
+
+      option1: question.options[0]?.option_text ?? '',
+      option2: question.options[1]?.option_text ?? '',
+      option3: question.options[2]?.option_text ?? '',
+      option4: question.options[3]?.option_text ?? '',
+
+      correctOption: question.options.findIndex(
+        option => option.is_correct
+      )
+    });
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+
+    this.cdr.markForCheck();
+
+  } catch (error) {
+    console.error('Unable to load question for editing:', error);
+    this.errorMessage = 'Unable to load question details.';
+    this.cdr.markForCheck();
+  }
+}
+getSubjectName(subjectId: number): string {
+  const subject = this.subjects.find(item => item.id === subjectId);
+  return subject ? subject.subject_name: `Subject ${subjectId}`;
+}
+
+  deleteQuestion(question: Question): void {
+    const confirmed = window.confirm(
+    `Are you sure you want to delete this question?\n\n"${question.question_text}"`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    try {
+      this.questionService.deleteQuestion(question.id).subscribe({
+      next: () => {
+        this.questions = this.questions.filter(
+          item => item.id !== question.id
+        );
+
+        this.successMessage = 'Question deleted successfully!';
+        this.cdr.markForCheck();
+      },
+
+      error: (error: Error) => {
+        console.error('Question deletion failed:', error);
+        this.errorMessage = error.message || 'Unable to delete question.';
+        this.cdr.markForCheck();
+      }
+    });
+  } catch (error) {
+    console.error('Unexpected question deletion error:', error);
+    this.errorMessage = 'Unable to delete question.';
+    this.cdr.markForCheck();
+  }
+}
+  
+  // save question
 
   saveQuestion(): void {
 
@@ -188,41 +271,44 @@ export class QuestionManagement implements OnInit {
     this.isSaving = true;
 
     try {
-      this.questionService.createQuestion(questionData).subscribe({
+      const request = this.editingQuestionId === null
+        ? this.questionService.createQuestion(questionData)
+        : this.questionService.updateQuestion(
+            this.editingQuestionId,
+            questionData
+           );
 
-        next: (data) => {
-          console.log('Question created:', data);
-
-          this.successMessage = 'Question created successfully!';
+      request.subscribe({
+        next: () => {
+          this.successMessage = this.editingQuestionId === null
+            ? 'Question created successfully!'
+            : 'Question updated successfully!';
 
           this.isSaving = false;
           this.resetForm();
           this.loadQuestions();
-
           this.cdr.markForCheck();
-        },
+         },
 
-        error: (error: Error) => {
-          console.error('Question creation failed:', error);
-
-          this.errorMessage = error.message;
-          this.isSaving = false;
-
-          this.cdr.markForCheck();
+         error: (error: Error) => {
+           console.error('Question save failed:', error);
+           this.errorMessage = error.message;
+           this.isSaving = false;
+           this.cdr.markForCheck();
         }
-
       });
+
     } catch (error) {
-      console.error('Unexpected question creation error:', error);
-
-      this.errorMessage = 'Unable to create question.';
-      this.isSaving = false;
-
-      this.cdr.markForCheck();
+    console.error('Unexpected question save error:', error);
+    this.errorMessage = 'Unable to save question.';
+    this.isSaving = false;
+    this.cdr.markForCheck();
     }
   }
 
   resetForm(): void {
+   
+
     this.questionForm.reset({
       subject: null,
       question_text: '',
@@ -232,6 +318,9 @@ export class QuestionManagement implements OnInit {
       option3: '',
       option4: '',
       correctOption: 0
-    });
-  }
+  });
+
+  this.errorMessage = '';
+  this.successMessage = '';
+}
 }
