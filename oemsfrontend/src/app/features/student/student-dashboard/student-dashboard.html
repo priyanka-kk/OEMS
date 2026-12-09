@@ -1,5 +1,63 @@
 <div class="container mt-4">
   <h2>Student Dashboard</h2>
   <p>Welcome to the Online Examination Management System.</p>
+
   <h5>View Exams and Results</h5>
+
+  <p *ngIf="isLoading">Loading available exams...</p>
+
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    {{ errorMessage }}
+  </div>
+
+  <div *ngIf="!isLoading && !errorMessage && exams.length === 0">
+    No published exams are currently available.
+  </div>
+
+  <table
+    *ngIf="!isLoading && exams.length > 0"
+    class="table table-striped mt-3"
+  >
+    <thead>
+      <tr>
+        <th>Exam</th>
+        <th>Subject</th>
+        <th>Duration (minutes)</th>
+        <th>Start Time</th>
+        <th>End Time</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <tr *ngFor="let exam of exams">
+        <td>{{ exam.title }}</td>
+        <td>{{ exam.subject_name }}</td>
+        <td>{{ exam.duration }}</td>
+        <td>{{ exam.start_time | date:'medium' }}</td>
+        <td>{{ exam.end_time | date:'medium' }}</td>
+        <td>
+          <button
+            *ngIf="isExamAvailable(exam)"
+            type="button"
+            class="btn btn-primary"
+            [disabled]="startingExamId === exam.id"
+            (click)="startExam(exam)"
+          >
+            {{ startingExamId === exam.id ? 'Starting...' : 'Start Exam' }}
+          </button>
+
+          <span *ngIf="!isExamAvailable(exam)">Not available</span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div *ngIf="startMessage" class="alert alert-success mt-3">
+    {{ startMessage }}
+  </div>
+
+  <div *ngIf="startError" class="alert alert-danger mt-3">
+    {{ startError }}
+  </div>
 </div>

@@ -45,6 +45,24 @@ export interface UpdateExam {
   is_published?: boolean;
 }
 
+export interface Attempt {
+  id: number;
+  status: string;
+}
+
+export interface ExamOption {
+  id: number;
+  option_text: string;
+}
+
+export interface ExamQuestion {
+  id: number;
+  subject: number;
+  question_text: string;
+  difficulty: string;
+  options: ExamOption[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -88,6 +106,7 @@ export class ExamService {
     return throwError(() => new Error(message));
   }
 
+  //view exams
   getExams(): Observable<Exam[]> {
     try {
       return this.http.get<Exam[]>(
@@ -105,6 +124,7 @@ export class ExamService {
     }
   }
 
+  //create new exam
   createExam(examData: CreateExam): Observable<Exam> {
     try {
       return this.http.post<Exam>(
@@ -156,6 +176,60 @@ deleteExam(id: number): Observable<void> {
       error instanceof Error
         ? error
         : new Error('Unable to delete exam.')
+    );
+  }
+}
+
+//get registered exams for students
+getStudentExams(): Observable<Exam[]> {
+  try {
+    return this.http.get<Exam[]>(
+      'http://127.0.0.1:8000/api/student-exams/',
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to load available exams.')
+    );
+  }
+}
+//student start the exam
+startExam(examId: number): Observable<Attempt> {
+  try {
+    return this.http.post<Attempt>(
+      `http://127.0.0.1:8000/api/exams/${examId}/start/`,
+      {},
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to start the exam.')
+    );
+  }
+}
+
+//get attempted questions
+getAttemptQuestions(attemptId: number): Observable<ExamQuestion[]> {
+  try {
+    return this.http.get<ExamQuestion[]>(
+      `http://127.0.0.1:8000/api/attempts/${attemptId}/questions/`,
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to load exam questions.')
     );
   }
 }

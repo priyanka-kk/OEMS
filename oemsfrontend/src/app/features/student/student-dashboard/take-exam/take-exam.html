@@ -1,0 +1,39 @@
+<div class="container mt-4">
+  <h2>Online Examination</h2>
+  <p>Attempt ID: {{ attemptId }}</p>
+
+  <p *ngIf="isLoading">Loading questions...</p>
+
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    {{ errorMessage }}
+  </div>
+
+  <div *ngIf="!isLoading && !errorMessage && questions.length === 0">
+    No questions are available for this exam.
+  </div>
+
+  <div
+    *ngFor="let question of questions; let i = index"
+    class="card mb-3"
+  >
+    <div class="card-body">
+      <h5>Question {{ i + 1 }}</h5>
+      <p>{{ question.question_text }}</p>
+
+      <div *ngFor="let option of question.options" class="form-check mb-2">
+        <input
+          class="form-check-input"
+          type="radio"
+          [name]="'question-' + question.id"
+          [id]="'option-' + option.id"
+          [checked]="selectedOptions[question.id] === option.id"
+          (change)="selectOption(question.id, option.id)"
+        />
+
+        <label class="form-check-label" [for]="'option-' + option.id">
+          {{ option.option_text }}
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
