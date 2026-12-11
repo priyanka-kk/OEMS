@@ -63,6 +63,17 @@ export interface ExamQuestion {
   options: ExamOption[];
 }
 
+export interface ExamResult {
+  id: number;
+  attempt: number;
+  exam_title: string;
+  total_marks: number;
+  obtained_marks: number;
+  percentage: number;
+  is_passed: boolean;
+  generated_at: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -230,6 +241,70 @@ getAttemptQuestions(attemptId: number): Observable<ExamQuestion[]> {
       error instanceof Error
         ? error
         : new Error('Unable to load exam questions.')
+    );
+  }
+}
+
+//save the answers
+saveAnswer(
+  attemptId: number,
+  questionId: number,
+  optionId: number
+): Observable<any> {
+  try {
+    return this.http.post(
+      'http://127.0.0.1:8000/api/answers/save/',
+      {
+        attempt: attemptId,
+        question: questionId,
+        selected_option: optionId
+      },
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to save answer.')
+    );
+  }
+}
+
+//submit the exam
+submitExam(attemptId: number): Observable<any> {
+  try {
+    return this.http.post(
+      `http://127.0.0.1:8000/api/attempts/${attemptId}/submit/`,
+      {},
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to submit exam.')
+    );
+  }
+}
+
+//get hte result
+getAttemptResult(attemptId: number): Observable<ExamResult> {
+  try {
+    return this.http.get<ExamResult>(
+      `http://127.0.0.1:8000/api/attempts/${attemptId}/result/`,
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to retrieve examination result.')
     );
   }
 }

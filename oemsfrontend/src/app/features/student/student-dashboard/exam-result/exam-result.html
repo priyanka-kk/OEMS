@@ -1,0 +1,53 @@
+<div class="container mt-5 text-dark">
+
+  <h2 class="text-center mb-4 text-dark">Examination Result</h2>
+
+  <div *ngIf="isLoading" class="alert alert-info text-center">
+    Loading your result...
+  </div>
+
+  <div *ngIf="errorMessage" class="alert alert-danger text-center">
+    {{ errorMessage }}
+  </div>
+
+  <div *ngIf="result && !isLoading" class="card shadow p-4 text-dark">
+
+    <h4 class="text-center mb-4 text-dark">{{ result.exam_title }}</h4>
+
+    <div class="row mb-3">
+      <div class="col-6">Total Marks</div>
+      <div class="col-6 text-end">{{ result.total_marks }}</div>
+    </div>
+
+    <div class="row mb-3">
+      <div class="col-6">Obtained Marks</div>
+      <div class="col-6 text-end">{{ result.obtained_marks }}</div>
+    </div>
+
+    <div class="row mb-3">
+      <div class="col-6">Percentage</div>
+      <div class="col-6 text-end">
+        {{ result.percentage | number:'1.2-2' }}%
+      </div>
+    </div>
+
+    <hr>
+
+    <h3 class="text-center"
+        [ngClass]="result.is_passed ? 'text-success' : 'text-danger'">
+      {{ result.is_passed ? 'PASSED' : 'FAILED' }}
+    </h3>
+
+    <p class="text-center text-dark">
+      Result generated: {{ result.generated_at | date:'medium' }}
+    </p>
+
+    <div class="text-center mt-3">
+      <button class="btn btn-primary" (click)="goToDashboard()">
+        Back to Dashboard
+      </button>
+    </div>
+
+  </div>
+
+</div>

@@ -34,6 +34,22 @@
           {{ option.option_text }}
         </label>
       </div>
-    </div>
+      
+
+    
   </div>
 </div>
+<div class="mt-4 mb-4">
+      <p *ngIf="submitError" class="alert alert-danger">
+        {{ submitError }}
+      </p>
+      <button
+        type="button"
+        class="btn btn-success"
+        (click)="submitExam()"
+        [disabled]="isSubmitting || isLoading || questions.length === 0"
+      >
+        {{ isSubmitting ? 'Submitting...' : 'Submit Exam' }}
+      </button>
+    </div>
+    </div>

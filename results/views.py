@@ -207,6 +207,16 @@ class SubmitExamView(APIView):
                 attempt=attempt,
                 question=exam_question.question
             ).select_related('selected_option').first()
+            print("Question:", exam_question.question.question_text)
+            print("Question marks:", exam_question.marks)
+
+            if answer:
+                print("Selected option:", answer.selected_option)
+                print("Selected option correct:",
+                      answer.selected_option.is_correct
+                      if answer.selected_option else None)
+            else:
+                print("No answer found!")
 
             if (
                 answer
@@ -214,7 +224,7 @@ class SubmitExamView(APIView):
                 and answer.selected_option.is_correct
             ):
                 obtained_marks += exam_question.marks
-
+            print("Current obtained marks:", obtained_marks)
         # Calculate percentage after checking all questions
         percentage = (
             (obtained_marks / total_marks) * 100
@@ -290,6 +300,11 @@ class AttemptQuestionsView(APIView):
         )
 
         if timezone.now() > deadline:
+            print("Current time:", timezone.now())
+            print("Attempt started:", attempt.started_at)
+            print("Exam duration:", attempt.exam.duration)
+            print("Exam end time:", attempt.exam.end_time)
+            print("Calculated deadline:", deadline)
             return Response(
                 {"error": "Exam time has expired."},
                 status=400

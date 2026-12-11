@@ -7,6 +7,7 @@ import { StudentDashboard } from './features/student/student-dashboard/student-d
 
 import { roleGuard } from './guards/role-guard';
 import { TakeExam } from './features/student/student-dashboard/take-exam/take-exam'; 
+import { ExamResultComponent } from './features/student/student-dashboard/exam-result/exam-result';
 
 export const routes: Routes = [
   {
@@ -37,5 +38,12 @@ export const routes: Routes = [
   canActivate: [roleGuard],
   data: { roles: ['STUDENT'] }
 },
+
+{
+  path: 'exam-result/:attemptId',
+  component: ExamResultComponent,
+  canActivate: [roleGuard],
+  data: { roles: ['STUDENT'] }
+}
 
 ];
