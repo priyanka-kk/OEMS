@@ -61,3 +61,74 @@
     {{ startError }}
   </div>
 </div>
+
+<hr class="my-5">
+
+<h4 class="mb-3 text-dark">My Exam Results</h4>
+
+<p *ngIf="isResultsLoading" class="text-dark">
+  Loading examination results...
+</p>
+
+<div *ngIf="resultsError" class="alert alert-danger">
+  {{ resultsError }}
+</div>
+
+<div
+  *ngIf="!isResultsLoading && !resultsError && studentResults.length === 0"
+  class="alert alert-info"
+>
+  You have not completed any examinations yet.
+</div>
+
+<div
+  *ngIf="!isResultsLoading && studentResults.length > 0"
+  class="table-responsive"
+>
+  <table class="table table-striped table-bordered mt-3 text-dark">
+
+    <thead>
+      <tr>
+        <th>Examination</th>
+        <th>Total Marks</th>
+        <th>Obtained Marks</th>
+        <th>Percentage</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <tr *ngFor="let result of studentResults">
+
+        <td>{{ result.exam_title }}</td>
+
+        <td>{{ result.total_marks }}</td>
+
+        <td>{{ result.obtained_marks }}</td>
+
+        <td>{{ result.percentage | number:'1.2-2' }}%</td>
+
+        <td>
+          <span
+            [ngClass]="result.is_passed ? 'text-success' : 'text-danger'"
+          >
+            {{ result.is_passed ? 'PASSED' : 'FAILED' }}
+          </span>
+        </td>
+
+        <td>
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            (click)="viewResult(result.attempt)"
+          >
+            View Result
+          </button>
+        </td>
+
+      </tr>
+    </tbody>
+
+  </table>
+</div>

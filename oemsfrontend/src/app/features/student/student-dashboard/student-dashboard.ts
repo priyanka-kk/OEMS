@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
-import { ExamService, Exam, Attempt } from '../../../services/exam';
+import { ExamService, Exam, Attempt,ExamResult} from '../../../services/exam';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
@@ -34,9 +34,14 @@ export class StudentDashboard implements OnInit {
   startError = '';
   startMessage = '';
 
+  studentResults: ExamResult[] = [];
+  isResultsLoading = false;
+  resultsError = '';
+
   ngOnInit(): void {
     this.loadExams();
-  }
+    this.loadStudentResults();
+}
 
   loadExams(): void {
     this.isLoading = true;
@@ -121,5 +126,40 @@ export class StudentDashboard implements OnInit {
       this.cdr.detectChanges();
     }
   });
+}
+
+loadStudentResults(): void {
+  this.isResultsLoading = true;
+  this.resultsError = '';
+
+  this.examService.getStudentResults()
+    .pipe(
+      finalize(() => {
+        this.isResultsLoading = false;
+        this.cdr.detectChanges();
+      })
+    )
+    .subscribe({
+      next: (results) => {
+        console.log('Student results received:', results);
+        this.studentResults = results;
+      },
+
+      error: (error: Error) => {
+        console.error('Failed to load student results:', error);
+
+        this.resultsError =
+          error.message || 'Unable to load examination results.';
+      }
+    });
+}
+
+viewResult(attemptId: number): void {
+  if (!attemptId || attemptId <= 0) {
+    this.resultsError = 'Invalid attempt ID.';
+    return;
+  }
+
+  this.router.navigate(['/exam-result', attemptId]);
 }
 }

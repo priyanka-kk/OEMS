@@ -1,8 +1,123 @@
 <div class="container mt-4">
+
   <h2>Admin Dashboard</h2>
   <p>Welcome to the Online Examination Management System.</p>
+
   <h5>Administrator Panel</h5>
+
 </div>
+
+<hr>
+
+<!-- Admin Reports -->
+
+<div class="container mt-4">
+
+  <h3>Overall Examination Reports</h3>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="alert alert-info">
+    Loading dashboard statistics...
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    {{ errorMessage }}
+
+    <button
+      class="btn btn-sm btn-outline-danger ms-3"
+      (click)="loadAdminReports()">
+      Retry
+    </button>
+  </div>
+
+  <!-- Summary Cards -->
+  <div *ngIf="adminReport as report">
+
+    <div class="row g-3">
+
+      <div class="col-md-4 col-lg-3">
+        <div class="card shadow-sm text-center">
+          <div class="card-body">
+            <h6>Registered Students</h6>
+            <h2>{{ report.total_students }}</h2>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4 col-lg-3">
+        <div class="card shadow-sm text-center">
+          <div class="card-body">
+            <h6>Registered Examiners</h6>
+            <h2>{{ report.total_examiners }}</h2>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4 col-lg-3">
+        <div class="card shadow-sm text-center">
+          <div class="card-body">
+            <h6>Total Examinations</h6>
+            <h2>{{ report.total_exams }}</h2>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4 col-lg-3">
+        <div class="card shadow-sm text-center">
+          <div class="card-body">
+            <h6>Total Attempts</h6>
+            <h2>{{ report.total_attempts }}</h2>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4 col-lg-4">
+        <div class="card shadow-sm text-center">
+          <div class="card-body">
+            <h6>Passed</h6>
+            <h2 class="text-success">{{ report.total_passed }}</h2>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4 col-lg-4">
+        <div class="card shadow-sm text-center">
+          <div class="card-body">
+            <h6>Failed</h6>
+            <h2 class="text-danger">{{ report.total_failed }}</h2>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4 col-lg-4">
+        <div class="card shadow-sm text-center">
+          <div class="card-body">
+            <h6>Average Percentage</h6>
+            <h2>{{ report.average_percentage }}%</h2>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Refresh -->
+  <button
+    class="btn btn-primary mt-3"
+    type="button"
+    (click)="loadAdminReports()"
+    [disabled]="isLoading">
+
+    Refresh Statistics
+
+  </button>
+
+</div>
+
+<hr>
+
 <app-user-management></app-user-management>
 
 <hr>

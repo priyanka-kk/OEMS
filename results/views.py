@@ -1,20 +1,21 @@
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Sum,Count,Q,Avg
+from accounts.models import CustomUser
 from datetime import timedelta
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated 
-from .permissions import IsStudent
+from .permissions import IsStudent,IsExaminer,IsAdmin
 
 from exams.models import Exam,ExamQuestion
 from questions.models import Question,Option
 from .models import Attempt,Answer,Result
 from .serializers import(
-    AttemptSerializer,AnswerSerializer,ResultSerializer
+    AttemptSerializer,AnswerSerializer,ResultSerializer,ExaminerResultSerializer
 ) 
 from questions.serializers import StudentQuestionSerializer
 
@@ -275,6 +276,182 @@ class ResultDetailView(APIView):
         serializer=ResultSerializer(result)
 
         return Response(serializer.data)
+
+class StudentResultsView(APIView):
+    permission_classes = [IsStudent]
+
+    def get(self, request):
+        try:
+            results = Result.objects.filter(
+                attempt__student=request.user
+            ).select_related(
+                'attempt__exam'
+            ).order_by('-generated_at')
+
+            serializer = ResultSerializer(
+                results,
+                many=True
+            )
+
+            return Response(
+                serializer.data,
+                status=status.HTTP_200_OK
+            )
+
+        except Exception as error:
+            print("Error retrieving student results:", error)
+
+            return Response(
+                {"error": "Unable to retrieve examination results."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            ) 
+
+class ExaminerResultsView(APIView):
+
+    permission_classes = [IsExaminer]
+
+    def get(self, request):
+
+        try:
+            results = Result.objects.filter(
+                attempt__exam__created_by=request.user
+            ).select_related(
+                'attempt__exam',
+                'attempt__student'
+            ).order_by('-generated_at')
+
+            serializer = ExaminerResultSerializer(
+                results,
+                many=True
+            )
+
+            return Response(serializer.data)
+
+        except Exception as e:
+            return Response(
+                {
+                    'error': 'Unable to retrieve examination results.',
+                    'details': str(e)
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )  
+
+class ExaminerExamPerformanceView(APIView):
+
+    permission_classes = [IsExaminer]
+
+    def get(self, request):
+
+        try:
+            exams = Exam.objects.filter(
+                created_by=request.user
+            ).annotate(
+                total_attempts=Count(
+                    'attempts',
+                    distinct=True
+                ),
+
+                passed=Count(
+                    'attempts__result',
+                    filter=Q(attempts__result__is_passed=True),
+                    distinct=True
+                ),
+
+                failed=Count(
+                    'attempts__result',
+                    filter=Q(attempts__result__is_passed=False),
+                    distinct=True
+                ),
+
+                average_percentage=Avg(
+                    'attempts__result__percentage'
+                )
+            ).order_by('-created_at')
+
+            performance_data = []
+
+            for exam in exams:
+
+                performance_data.append({
+                    'exam_id': exam.id,
+                    'exam_title': exam.title,
+                    'total_attempts': exam.total_attempts,
+                    'passed': exam.passed,
+                    'failed': exam.failed,
+                    'average_percentage': (
+                        round(float(exam.average_percentage), 2)
+                        if exam.average_percentage is not None
+                        else None
+                    )
+                })
+
+            return Response(performance_data)
+
+        except Exception as e:
+            return Response(
+                {
+                    'error': 'Unable to retrieve exam performance.',
+                    'details': str(e)
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )  
+
+class AdminReportsView(APIView):
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+
+        try:
+            total_students = CustomUser.objects.filter(
+                role='STUDENT'
+            ).count()
+
+            total_examiners = CustomUser.objects.filter(
+                role='EXAMINER'
+            ).count()
+
+            total_exams = Exam.objects.count()
+
+            total_attempts = Attempt.objects.count()
+
+            total_passed = Result.objects.filter(
+                is_passed=True
+            ).count()
+
+            total_failed = Result.objects.filter(
+                is_passed=False
+            ).count()
+
+            average_percentage = Result.objects.aggregate(
+                average=Avg('percentage')
+            )['average']
+
+            return Response(
+                {
+                    'total_students': total_students,
+                    'total_examiners': total_examiners,
+                    'total_exams': total_exams,
+                    'total_attempts': total_attempts,
+                    'total_passed': total_passed,
+                    'total_failed': total_failed,
+                    'average_percentage': (
+                        round(float(average_percentage), 2)
+                        if average_percentage is not None
+                        else 0
+                    )
+                }
+            )
+
+        except Exception as e:
+
+            return Response(
+                {
+                    'error': 'Unable to generate admin reports.',
+                    'details': str(e)
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )            
 
 
 

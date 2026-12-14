@@ -1,7 +1,10 @@
 <div class="container mt-4">
+
   <h2>Examiner Dashboard</h2>
   <p>Welcome to the Online Examination Management System.</p>
+
   <h5>Manage Exams and Questions</h5>
+
 </div>
 
 <app-exam-management></app-exam-management>
@@ -9,3 +12,250 @@
 <hr>
 
 <app-question-management></app-question-management>
+
+<hr>
+
+<div class="container mt-4">
+
+  <!-- Examiner Performance Summary -->
+
+<div class="container mt-4">
+
+  <h3>Exam Performance Summary</h3>
+
+  <div class="row g-3 mt-2">
+
+    <div class="col-md-4 col-lg">
+      <div class="card text-center shadow-sm">
+        <div class="card-body">
+          <h6>Total Attempts</h6>
+          <h2>{{ totalAttempts }}</h2>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4 col-lg">
+      <div class="card text-center shadow-sm">
+        <div class="card-body">
+          <h6>Exams With Results</h6>
+          <h2>{{ totalExamsWithResults }}</h2>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4 col-lg">
+      <div class="card text-center shadow-sm">
+        <div class="card-body">
+          <h6>Passed</h6>
+          <h2 class="text-success">{{ totalPassed }}</h2>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4 col-lg">
+      <div class="card text-center shadow-sm">
+        <div class="card-body">
+          <h6>Failed</h6>
+          <h2 class="text-danger">{{ totalFailed }}</h2>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4 col-lg">
+      <div class="card text-center shadow-sm">
+        <div class="card-body">
+          <h6>Average Score</h6>
+          <h2>{{ averagePercentage }}%</h2>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- Exam-wise Performance Analysis -->
+
+<div class="container mt-4">
+
+  <h3>Exam-wise Performance Analysis</h3>
+
+  <!-- Loading -->
+  <div *ngIf="isPerformanceLoading" class="alert alert-info">
+    Loading exam performance...
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="performanceError" class="alert alert-danger">
+    {{ performanceError }}
+
+    <button
+      class="btn btn-sm btn-outline-danger ms-3"
+      (click)="loadExamPerformance()">
+      Retry
+    </button>
+  </div>
+
+  <!-- No Data -->
+  <div
+    *ngIf="!isPerformanceLoading &&
+           !performanceError &&
+           examPerformance.length === 0"
+    class="alert alert-warning">
+
+    No examination performance data available.
+
+  </div>
+
+  <!-- Performance Table -->
+  <div
+    class="table-responsive"
+    *ngIf="!isPerformanceLoading && examPerformance.length > 0">
+
+    <table class="table table-bordered table-striped">
+
+      <thead class="table-dark">
+        <tr>
+          <th>Exam ID</th>
+          <th>Examination</th>
+          <th>Total Attempts</th>
+          <th>Passed</th>
+          <th>Failed</th>
+          <th>Average Score</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        <tr *ngFor="let exam of examPerformance">
+
+          <td>{{ exam.exam_id }}</td>
+
+          <td>{{ exam.exam_title }}</td>
+
+          <td>{{ exam.total_attempts }}</td>
+
+          <td class="text-success">
+            {{ exam.passed }}
+          </td>
+
+          <td class="text-danger">
+            {{ exam.failed }}
+          </td>
+
+          <td>
+            <span *ngIf="exam.average_percentage !== null">
+              {{ exam.average_percentage }}%
+            </span>
+
+            <span *ngIf="exam.average_percentage === null">
+              —
+            </span>
+          </td>
+
+        </tr>
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+  <button
+    class="btn btn-primary mt-3"
+    type="button"
+    (click)="loadExamPerformance()"
+    [disabled]="isPerformanceLoading">
+
+    Refresh Performance
+
+  </button>
+
+</div>
+
+<hr>
+  <h3>Examination Results</h3>
+
+  <!-- Loading -->
+  <div *ngIf="isResultsLoading" class="alert alert-info">
+    Loading examination results...
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="resultsError" class="alert alert-danger">
+    {{ resultsError }}
+    <button
+      class="btn btn-sm btn-outline-danger ms-3"
+      (click)="loadExaminerResults()">
+      Retry
+    </button>
+  </div>
+
+  <!-- No Results -->
+  <div
+    *ngIf="!isResultsLoading && !resultsError && examinerResults.length === 0"
+    class="alert alert-warning">
+    No examination results available yet.
+  </div>
+
+  <!-- Results Table -->
+  <div
+    class="table-responsive"
+    *ngIf="!isResultsLoading && examinerResults.length > 0">
+
+    <table class="table table-bordered table-striped">
+
+      <thead class="table-dark">
+        <tr>
+          <th>Student</th>
+          <th>Examination</th>
+          <th>Total Marks</th>
+          <th>Obtained Marks</th>
+          <th>Percentage</th>
+          <th>Status</th>
+          <th>Generated Date</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        <tr *ngFor="let result of examinerResults">
+
+          <td>{{ result.student_username }}</td>
+
+          <td>{{ result.exam_title }}</td>
+
+          <td>{{ result.total_marks }}</td>
+
+          <td>{{ result.obtained_marks }}</td>
+
+          <td>{{ result.percentage }}%</td>
+
+          <td>
+            <span
+              class="badge"
+              [ngClass]="result.is_passed ? 'bg-success' : 'bg-danger'">
+              {{ result.is_passed ? 'PASSED' : 'FAILED' }}
+            </span>
+          </td>
+
+          <td>{{ result.generated_at | date:'dd-MM-yyyy HH:mm' }}</td>
+
+        </tr>
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+  <button
+    class="btn btn-primary mt-3"
+    type="button"
+    (click)="loadExaminerResults()"
+    [disabled]="isResultsLoading">
+    Refresh Results
+  </button>
+
+</div>

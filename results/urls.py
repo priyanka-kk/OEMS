@@ -4,7 +4,11 @@ from .views import (
     SaveAnswerView,
     SubmitExamView,
     ResultDetailView,
-    AttemptQuestionsView
+    AttemptQuestionsView,
+    StudentResultsView,
+    ExaminerResultsView,
+    ExaminerExamPerformanceView,
+    AdminReportsView
 )
 
 urlpatterns=[
@@ -34,5 +38,28 @@ urlpatterns=[
          AttemptQuestionsView.as_view(),
          name='attempt-questions'
     ),
+
+    path('student/results/',
+          StudentResultsView.as_view(),
+          name='student-results'
+    ),
+
+    path(
+          'examiner/results/',
+          ExaminerResultsView.as_view(),
+          name='examiner-results'
+    ),
+
+    path(
+    'examiner/exam-performance/',
+    ExaminerExamPerformanceView.as_view(),
+    name='examiner-exam-performance'
+),
+
+path(
+    'admin/reports/',
+    AdminReportsView.as_view(),
+    name='admin-reports'
+),
 
 ]

@@ -66,6 +66,7 @@ export interface ExamQuestion {
 export interface ExamResult {
   id: number;
   attempt: number;
+  student_username?: string;
   exam_title: string;
   total_marks: number;
   obtained_marks: number;
@@ -73,6 +74,27 @@ export interface ExamResult {
   is_passed: boolean;
   generated_at: string;
 }
+
+export interface ExamPerformance {
+  exam_id: number;
+  exam_title: string;
+  total_attempts: number;
+  passed: number;
+  failed: number;
+  average_percentage: number | null;
+}
+
+export interface AdminReport {
+  total_students: number;
+  total_examiners: number;
+  total_exams: number;
+  total_attempts: number;
+  total_passed: number;
+  total_failed: number;
+  average_percentage: number;
+}
+
+
 
 @Injectable({
   providedIn: 'root'
@@ -291,7 +313,7 @@ submitExam(attemptId: number): Observable<any> {
   }
 }
 
-//get hte result
+//get the result
 getAttemptResult(attemptId: number): Observable<ExamResult> {
   try {
     return this.http.get<ExamResult>(
@@ -305,6 +327,78 @@ getAttemptResult(attemptId: number): Observable<ExamResult> {
       error instanceof Error
         ? error
         : new Error('Unable to retrieve examination result.')
+    );
+  }
+}
+
+getStudentResults(): Observable<ExamResult[]> {
+  try {
+    return this.http.get<ExamResult[]>(
+      'http://127.0.0.1:8000/api/student/results/',
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to retrieve student results.')
+    );
+  }
+}
+
+getExaminerResults(): Observable<ExamResult[]> {
+
+  try {
+    return this.http.get<ExamResult[]>(
+      'http://127.0.0.1:8000/api/examiner/results/',
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to retrieve examiner results.')
+    );
+  }
+}
+
+getExaminerExamPerformance(): Observable<ExamPerformance[]> {
+  try {
+    return this.http.get<ExamPerformance[]>(
+      'http://127.0.0.1:8000/api/examiner/exam-performance/',
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to retrieve exam performance.')
+    );
+  }
+}
+
+getAdminReports(): Observable<AdminReport> {
+
+  try {
+    return this.http.get<AdminReport>(
+      'http://127.0.0.1:8000/api/admin/reports/',
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to retrieve admin reports.')
     );
   }
 }

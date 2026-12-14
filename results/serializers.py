@@ -75,3 +75,31 @@ class ResultSerializer(serializers.ModelSerializer):
             'generated_at'
         ]
         read_only_fields = fields
+
+
+class ExaminerResultSerializer(serializers.ModelSerializer):
+
+    student_username = serializers.CharField(
+        source='attempt.student.username',
+        read_only=True
+    )
+
+    exam_title = serializers.CharField(
+        source='attempt.exam.title',
+        read_only=True
+    )
+
+    class Meta:
+        model = Result
+        fields = [
+            'id',
+            'attempt',
+            'student_username',
+            'exam_title',
+            'total_marks',
+            'obtained_marks',
+            'percentage',
+            'is_passed',
+            'generated_at'
+        ]
+        read_only_fields = fields
