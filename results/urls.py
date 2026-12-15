@@ -8,7 +8,11 @@ from .views import (
     StudentResultsView,
     ExaminerResultsView,
     ExaminerExamPerformanceView,
-    AdminReportsView
+    AdminReportsView,
+    AdminExamPerformanceView,
+    AdminStudentPerformanceView,
+    AdminStudentPerformanceHistoryView
+    
 )
 
 urlpatterns=[
@@ -44,22 +48,34 @@ urlpatterns=[
           name='student-results'
     ),
 
-    path(
-          'examiner/results/',
+    path('examiner/results/',
           ExaminerResultsView.as_view(),
           name='examiner-results'
     ),
 
-    path(
-    'examiner/exam-performance/',
-    ExaminerExamPerformanceView.as_view(),
-    name='examiner-exam-performance'
-),
+    path('examiner/exam-performance/',
+          ExaminerExamPerformanceView.as_view(),
+          name='examiner-exam-performance'
+    ),
 
-path(
-    'admin/reports/',
-    AdminReportsView.as_view(),
-    name='admin-reports'
-),
+     path('admin/reports/',
+          AdminReportsView.as_view(),
+          name='admin-reports'
+    ),
+
+    path('admin/exam-performance/',
+          AdminExamPerformanceView.as_view(),
+          name='admin-exam-performance'
+    ),
+
+    path('admin/student-performance/',
+          AdminStudentPerformanceView.as_view(),
+          name='admin-student-performance'
+    ),
+
+    path('admin/student-performance/<int:student_id>/history/',
+          AdminStudentPerformanceHistoryView.as_view(),
+          name='admin-student-performance-history'
+    ),
 
 ]

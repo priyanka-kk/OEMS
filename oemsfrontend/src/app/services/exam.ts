@@ -94,6 +94,47 @@ export interface AdminReport {
   average_percentage: number;
 }
 
+export interface AdminExamPerformance {
+  exam_id: number;
+  exam_title: string;
+  examiner: string;
+  total_attempts: number;
+  passed: number;
+  failed: number;
+  average_percentage: number | null;
+}
+
+export interface AdminStudentPerformance {
+  student_id: number;
+  student_username: string;
+  first_name: string;
+  last_name: string;
+  total_attempts: number;
+  passed: number;
+  failed: number;
+  average_percentage: number | null;
+}
+
+export interface AdminStudentExamHistory {
+  exam_id: number;
+  exam_title: string;
+  total_marks: number;
+  obtained_marks: number;
+  percentage: number;
+  is_passed: boolean;
+  generated_at: string;
+  started_at: string;
+  submitted_at: string | null;
+}
+
+export interface AdminStudentPerformanceHistory {
+  student_id: number;
+  student_username: string;
+  student_name: string;
+  total_completed_exams: number;
+  exam_history: AdminStudentExamHistory[];
+}
+
 
 
 @Injectable({
@@ -402,4 +443,64 @@ getAdminReports(): Observable<AdminReport> {
     );
   }
 }
+
+getAdminExamPerformance(): Observable<AdminExamPerformance[]> {
+
+  try {
+    return this.http.get<AdminExamPerformance[]>(
+      'http://127.0.0.1:8000/api/admin/exam-performance/',
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to retrieve admin exam performance.')
+    );
+  }
+}
+
+getAdminStudentPerformance(): Observable<AdminStudentPerformance[]> {
+
+  try {
+    return this.http.get<AdminStudentPerformance[]>(
+      'http://127.0.0.1:8000/api/admin/student-performance/',
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to retrieve student performance.')
+    );
+  }
+}
+
+getAdminStudentPerformanceHistory(
+  studentId: number
+): Observable<AdminStudentPerformanceHistory> {
+
+  try {
+    return this.http.get<AdminStudentPerformanceHistory>(
+      `http://127.0.0.1:8000/api/admin/student-performance/${studentId}/history/`,
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+
+  } catch (error) {
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to retrieve student performance history.')
+    );
+  }
+}
+
 }

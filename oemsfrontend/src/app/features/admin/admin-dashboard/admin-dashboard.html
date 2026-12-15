@@ -116,6 +116,321 @@
 
 </div>
 
+<!-- Admin Exam-wise Performance -->
+
+<div class="container mt-4">
+
+  <h3>Exam-wise Performance Report</h3>
+
+  <!-- Loading -->
+  <div *ngIf="isPerformanceLoading" class="alert alert-info">
+    Loading examination performance...
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="performanceError" class="alert alert-danger">
+    {{ performanceError }}
+
+    <button
+      class="btn btn-sm btn-outline-danger ms-3"
+      (click)="loadAdminExamPerformance()">
+      Retry
+    </button>
+  </div>
+
+  <!-- No Data -->
+  <div
+    *ngIf="!isPerformanceLoading &&
+           !performanceError &&
+           examPerformance.length === 0"
+    class="alert alert-warning">
+
+    No examination performance data available.
+
+  </div>
+
+  <!-- Performance Table -->
+  <div
+    class="table-responsive"
+    *ngIf="!isPerformanceLoading && examPerformance.length > 0">
+
+    <table class="table table-bordered table-striped">
+
+      <thead class="table-dark">
+        <tr>
+          <th>Exam ID</th>
+          <th>Examination</th>
+          <th>Examiner</th>
+          <th>Total Attempts</th>
+          <th>Passed</th>
+          <th>Failed</th>
+          <th>Average Score</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        <tr *ngFor="let exam of examPerformance">
+
+          <td>{{ exam.exam_id }}</td>
+
+          <td>{{ exam.exam_title }}</td>
+
+          <td>{{ exam.examiner }}</td>
+
+          <td>{{ exam.total_attempts }}</td>
+
+          <td class="text-success">
+            {{ exam.passed }}
+          </td>
+
+          <td class="text-danger">
+            {{ exam.failed }}
+          </td>
+
+          <td>
+            <span *ngIf="exam.average_percentage !== null">
+              {{ exam.average_percentage }}%
+            </span>
+
+            <span *ngIf="exam.average_percentage === null">
+              —
+            </span>
+          </td>
+
+        </tr>
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+  <button
+    class="btn btn-primary mt-3"
+    type="button"
+    (click)="loadAdminExamPerformance()"
+    [disabled]="isPerformanceLoading">
+
+    Refresh Performance
+
+  </button>
+
+</div>
+
+<!-- Student-wise Performance Report -->
+<div class="card shadow-sm mt-4 mb-4">
+
+  <div class="card-header">
+    <h5 class="mb-0">Student-wise Performance Report</h5>
+  </div>
+
+  <div class="card-body">
+
+    <!-- Loading -->
+    <div *ngIf="isStudentPerformanceLoading" class="alert alert-info">
+      Loading student performance...
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="studentPerformanceError" class="alert alert-danger">
+      {{ studentPerformanceError }}
+    </div>
+
+    <!-- Performance Table -->
+    <div class="table-responsive"
+         *ngIf="!isStudentPerformanceLoading && !studentPerformanceError">
+
+      <table class="table table-bordered table-striped table-hover">
+
+        <thead class="table-dark">
+          <tr>
+            <th>Student ID</th>
+            <th>Username</th>
+            <th>Student Name</th>
+            <th>Total Attempts</th>
+            <th>Passed</th>
+            <th>Failed</th>
+            <th>Average Percentage</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let student of studentPerformance">
+
+            <td>{{ student.student_id }}</td>
+
+            <td>{{ student.student_username }}</td>
+
+            <td>
+              <button
+                type="button"
+                class="btn btn-link p-0 text-decoration-none"
+                (click)="loadStudentPerformanceHistory(student.student_id)">
+                {{ student.first_name }} {{ student.last_name }}
+              </button>
+            </td>
+
+            <td>{{ student.total_attempts }}</td>
+
+            <td>
+              <span class="badge bg-success">
+                {{ student.passed }}
+              </span>
+            </td>
+
+            <td>
+              <span class="badge bg-danger">
+                {{ student.failed }}
+              </span>
+            </td>
+
+            <td>
+              <strong>
+                {{ student.average_percentage !== null
+                  ? (student.average_percentage | number:'1.2-2') + '%'
+                  : 'N/A' }}
+              </strong>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="studentPerformance.length === 0">
+            <td colspan="7" class="text-center">
+              No student performance records found.
+            </td>
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- Student Performance History -->
+
+  </div>
+</div>
+<div class="card shadow-sm mt-4 mb-4"
+     *ngIf="selectedStudentHistory || isStudentHistoryLoading || studentHistoryError">
+
+  <div class="card-header d-flex justify-content-between align-items-center">
+
+    <h5 class="mb-0">Student Performance History</h5>
+
+    <button
+      type="button"
+      class="btn btn-sm btn-secondary"
+      (click)="closeStudentHistory()">
+      Back to Student Report
+    </button>
+
+  </div>
+
+  <div class="card-body">
+
+    <!-- Loading -->
+    <div *ngIf="isStudentHistoryLoading" class="alert alert-info">
+      Loading student examination history...
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="studentHistoryError" class="alert alert-danger">
+      {{ studentHistoryError }}
+    </div>
+
+    <!-- Student Details -->
+    <div *ngIf="selectedStudentHistory as history">
+
+      <h6>Student Details</h6>
+
+      <p>
+        <strong>Username:</strong>
+        {{ history.student_username }}
+      </p>
+
+      <p>
+        <strong>Student Name:</strong>
+        {{ history.student_name }}
+      </p>
+
+      <p>
+        <strong>Total Completed Examinations:</strong>
+        {{ history.total_completed_exams }}
+      </p>
+
+      <hr>
+
+      <h6>Examination History</h6>
+
+      <div class="table-responsive">
+
+        <table class="table table-bordered table-striped table-hover">
+
+          <thead class="table-dark">
+            <tr>
+              <th>Exam ID</th>
+              <th>Examination</th>
+              <th>Total Marks</th>
+              <th>Obtained Marks</th>
+              <th>Percentage</th>
+              <th>Result</th>
+              <th>Started At</th>
+              <th>Submitted At</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            <tr *ngFor="let exam of history.exam_history">
+
+              <td>{{ exam.exam_id }}</td>
+
+              <td>{{ exam.exam_title }}</td>
+
+              <td>{{ exam.total_marks }}</td>
+
+              <td>{{ exam.obtained_marks }}</td>
+
+              <td>{{ exam.percentage | number:'1.2-2' }}%</td>
+
+              <td>
+                <span
+                  class="badge"
+                  [ngClass]="exam.is_passed ? 'bg-success' : 'bg-danger'">
+                  {{ exam.is_passed ? 'Passed' : 'Failed' }}
+                </span>
+              </td>
+
+              <td>{{ exam.started_at | date:'dd-MM-yyyy HH:mm' }}</td>
+
+              <td>
+                {{ exam.submitted_at
+                  ? (exam.submitted_at | date:'dd-MM-yyyy HH:mm')
+                  : 'N/A' }}
+              </td>
+
+            </tr>
+
+            <tr *ngIf="history.exam_history.length === 0">
+              <td colspan="8" class="text-center">
+                No completed examinations found.
+              </td>
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+
 <hr>
 
 <app-user-management></app-user-management>

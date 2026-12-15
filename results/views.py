@@ -451,7 +451,236 @@ class AdminReportsView(APIView):
                     'details': str(e)
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )            
+            )   
+
+class AdminExamPerformanceView(APIView):
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+
+        try:
+            exams = Exam.objects.select_related(
+                'created_by'
+            ).annotate(
+
+                total_attempts=Count(
+                    'attempts',
+                    distinct=True
+                ),
+
+                passed=Count(
+                    'attempts__result',
+                    filter=Q(attempts__result__is_passed=True),
+                    distinct=True
+                ),
+
+                failed=Count(
+                    'attempts__result',
+                    filter=Q(attempts__result__is_passed=False),
+                    distinct=True
+                ),
+
+                average_percentage=Avg(
+                    'attempts__result__percentage'
+                )
+
+            ).order_by('-created_at')
+
+            performance_data = []
+
+            for exam in exams:
+
+                performance_data.append({
+
+                    'exam_id': exam.id,
+
+                    'exam_title': exam.title,
+
+                    'examiner': exam.created_by.username,
+
+                    'total_attempts': exam.total_attempts,
+
+                    'passed': exam.passed,
+
+                    'failed': exam.failed,
+
+                    'average_percentage': (
+                        round(float(exam.average_percentage), 2)
+                        if exam.average_percentage is not None
+                        else None
+                    )
+
+                })
+
+            return Response(performance_data)
+
+        except Exception as e:
+
+            return Response(
+                {
+                    'error': 'Unable to retrieve overall exam performance.',
+                    'details': str(e)
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )     
+
+class AdminStudentPerformanceView(APIView):
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+
+        try:
+            students = CustomUser.objects.filter(
+                role='STUDENT'
+            ).annotate(
+
+                total_attempts=Count(
+                    'exam_attempts',
+                    filter=Q(
+                        exam_attempts__result__isnull=False
+                    ),
+                    distinct=True
+                ),
+
+                passed=Count(
+                    'exam_attempts__result',
+                    filter=Q(
+                        exam_attempts__result__is_passed=True
+                    ),
+                    distinct=True
+                ),
+
+                failed=Count(
+                    'exam_attempts__result',
+                    filter=Q(
+                        exam_attempts__result__is_passed=False
+                    ),
+                    distinct=True
+                ),
+
+                average_percentage=Avg(
+                    'exam_attempts__result__percentage'
+                )
+
+            ).order_by('username')
+
+            performance_data = []
+
+            for student in students:
+
+                performance_data.append({
+
+                    'student_id': student.id,
+
+                    'student_username': student.username,
+
+                    'first_name': student.first_name,
+
+                    'last_name': student.last_name,
+
+                    'total_attempts': student.total_attempts,
+
+                    'passed': student.passed,
+
+                    'failed': student.failed,
+
+                    'average_percentage': (
+                        round(float(student.average_percentage), 2)
+                        if student.average_percentage is not None
+                        else None
+                    )
+
+                })
+
+            return Response(performance_data)
+
+        except Exception as e:
+
+            return Response(
+                {
+                    'error': 'Unable to retrieve student performance.',
+                    'details': str(e)
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            ) 
+
+class AdminStudentPerformanceHistoryView(APIView):
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request, student_id):
+
+        try:
+            # Retrieve the selected student
+            student = get_object_or_404(
+                CustomUser,
+                id=student_id,
+                role='STUDENT'
+            )
+
+            # Retrieve completed examination results
+            results = Result.objects.filter(
+                attempt__student=student
+            ).select_related(
+                'attempt__exam',
+                'attempt'
+            ).order_by('-generated_at')
+
+            history_data = []
+
+            for result in results:
+
+                history_data.append({
+
+                    'exam_id': result.attempt.exam.id,
+
+                    'exam_title': result.attempt.exam.title,
+
+                    'total_marks': result.total_marks,
+
+                    'obtained_marks': result.obtained_marks,
+
+                    'percentage': round(
+                        float(result.percentage), 2
+                    ),
+
+                    'is_passed': result.is_passed,
+
+                    'generated_at': result.generated_at,
+
+                    'started_at': result.attempt.started_at,
+
+                    'submitted_at': result.attempt.submitted_at
+
+                })
+
+            return Response({
+
+                'student_id': student.id,
+
+                'student_username': student.username,
+
+                'student_name': (
+                    f'{student.first_name} {student.last_name}'
+                ).strip(),
+
+                'total_completed_exams': len(history_data),
+
+                'exam_history': history_data
+
+            }, status=status.HTTP_200_OK)
+
+        except Exception as e:
+
+            return Response(
+                {
+                    'error': 'Unable to retrieve student performance history.',
+                    'details': str(e)
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )                          
 
 
 
