@@ -5,11 +5,38 @@ from .models import Option,Question
 class OptionSerializer(serializers.ModelSerializer):
 
     class Meta:
+        model = Option
+        fields = ['id', 'question', 'option_text', 'is_correct']
+        read_only_fields = ['id']
 
-        model=Option
-        fields=['id','question','option_text','is_correct']
-        read_only_fields=['id','question']
+    def validate_question(self, question):
+        try:
+            request = self.context.get('request')
 
+            if not request or not request.user.is_authenticated:
+                raise serializers.ValidationError(
+                    "Authentication is required."
+                )
+
+            user = request.user
+
+            if user.is_superuser or user.role == 'ADMIN':
+                return question
+
+            if question.created_by != user:
+                raise serializers.ValidationError(
+                    "You can only add options to your own questions."
+                )
+
+            return question
+
+        except serializers.ValidationError:
+            raise
+
+        except Exception as error:
+            raise serializers.ValidationError(
+                "Unable to validate question ownership."
+            )
 
 class QuestionSerializer(serializers.ModelSerializer):
 

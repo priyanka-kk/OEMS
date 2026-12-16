@@ -47,8 +47,26 @@ class QuestionViewSet(viewsets.ModelViewSet):
     
 class OptionViewSet(viewsets.ModelViewSet):
 
-    queryset=Option.objects.select_related('question').all()
+    queryset = Option.objects.all()
+    serializer_class = OptionSerializer
+    permission_classes = [IsExaminerOrAdmin]
 
-    serializer_class=OptionSerializer
+    def get_queryset(self):
+        try:
+            user = self.request.user
 
-    permission_classes=[IsExaminerOrAdmin]
+            queryset = Option.objects.select_related(
+                'question',
+                'question__created_by'
+            )
+
+            if user.is_superuser or user.role == 'ADMIN':
+                return queryset.all()
+
+            return queryset.filter(
+                question__created_by=user
+            )
+
+        except Exception as error:
+            print("Error retrieving options:", error)
+            return Option.objects.none()
