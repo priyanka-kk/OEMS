@@ -10,6 +10,16 @@ class AttemptSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    exam_duration = serializers.IntegerField(
+        source='exam.duration',
+        read_only=True
+    )
+
+    exam_end_time = serializers.DateTimeField(
+        source='exam.end_time',
+        read_only=True
+    )
+
     class Meta:
         model = Attempt
         fields = [
@@ -17,6 +27,8 @@ class AttemptSerializer(serializers.ModelSerializer):
             'student',
             'exam',
             'exam_title',
+            'exam_duration',
+            'exam_end_time',
             'started_at',
             'submitted_at',
             'status'

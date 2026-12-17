@@ -106,8 +106,9 @@ export class StudentDashboard implements OnInit {
 
         this.router.navigate([
           '/take-exam',
-          response.id
-        ]);
+          response.id],{
+            state:{attempt:response}
+          });
       } else {
         this.startError = 'Attempt ID is missing.';
       }

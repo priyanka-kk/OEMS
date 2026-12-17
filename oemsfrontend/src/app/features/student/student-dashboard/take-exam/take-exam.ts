@@ -1,7 +1,7 @@
 import { Component, OnInit, inject,ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute,Router } from '@angular/router';
-import { ExamService, ExamQuestion } from '../../../../services/exam';
+import { ExamService, ExamQuestion,Attempt } from '../../../../services/exam';
 
 
 @Component({
@@ -16,6 +16,7 @@ export class TakeExam implements OnInit {
   private examService:ExamService = inject(ExamService);
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
+  private deadlineMs = 0;
 
   attemptId = 0;
   questions: ExamQuestion[] = [];
@@ -27,6 +28,10 @@ export class TakeExam implements OnInit {
   isSubmitting = false;
   submitError = '';
 
+  // Exam timer
+  remainingSeconds = 0;
+  timerInterval: ReturnType<typeof setInterval> | null = null;
+
   ngOnInit(): void {
     const attemptId = Number(this.route.snapshot.paramMap.get('attemptId'));
 
@@ -36,9 +41,47 @@ export class TakeExam implements OnInit {
     }
 
     this.attemptId = attemptId;
-    this.loadQuestions();
-  }
 
+    try {
+      const attempt = history.state?.attempt as Attempt;
+
+      if (!attempt || attempt.id !== this.attemptId) {
+        this.errorMessage = 'Attempt details not found. Please start the exam again.';
+        return;
+      }
+
+      const startedAtMs = new Date(attempt.started_at).getTime();
+      const durationMs = attempt.exam_duration * 60 * 1000;
+      const examEndMs = new Date(attempt.exam_end_time).getTime();
+
+      if (
+        !Number.isFinite(startedAtMs) ||
+        !Number.isFinite(examEndMs) ||
+        !Number.isFinite(durationMs) ||
+        durationMs <= 0
+      ) {
+        this.errorMessage = 'Invalid exam timing information.';
+        return;
+      }
+
+      this.deadlineMs = Math.min(
+        startedAtMs + durationMs,
+        examEndMs
+      );
+
+      this.remainingSeconds = Math.max(
+        0,
+        Math.ceil((this.deadlineMs - Date.now()) / 1000)
+      );
+
+      this.loadQuestions();
+      this.startTimer();
+
+    } catch (error) {
+      console.error('Exam initialization failed:', error);
+      this.errorMessage = 'Unable to initialize the exam timer.';
+    }
+  }
   //get the questions
   loadQuestions(): void {
     this.isLoading = true;
@@ -62,6 +105,37 @@ export class TakeExam implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  startTimer(): void {
+    this.stopTimer();
+
+    const updateTimer = () => {
+      this.remainingSeconds = Math.max(
+        0,
+        Math.ceil((this.deadlineMs - Date.now()) / 1000)
+      );
+
+      this.cdr.detectChanges();
+
+      if (this.remainingSeconds <= 0) {
+        this.stopTimer();
+        this.autoSubmitExam();
+      }
+    };
+
+    updateTimer();
+
+    if (this.remainingSeconds > 0) {
+      this.timerInterval = setInterval(updateTimer, 1000);
+    }
+  }
+
+  stopTimer(): void {
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
   }
 
   selectOption(questionId: number, optionId: number): void {
@@ -112,6 +186,48 @@ export class TakeExam implements OnInit {
       this.savingQuestionId = null;
     }
   });
+}
+
+autoSubmitExam(): void {
+
+  if (this.isSubmitting) {
+    return;
+  }
+
+  this.isSubmitting = true;
+  this.submitError = '';
+
+  console.log('Exam time expired. Automatically submitting...');
+
+  this.examService.submitExam(this.attemptId).subscribe({
+
+    next: (result) => {
+
+      console.log('Exam automatically submitted:', result);
+
+      this.isSubmitting = false;
+      this.stopTimer();
+
+      this.router.navigate([
+        '/exam-result',
+        this.attemptId
+      ]);
+
+    },
+
+    error: (error) => {
+
+      console.error('Automatic submission failed:', error);
+
+      this.submitError =
+        error.message || 'Automatic exam submission failed.';
+
+      this.isSubmitting = false;
+
+    }
+
+  });
+
 }
 
 //submit the exam

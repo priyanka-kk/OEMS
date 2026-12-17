@@ -47,8 +47,16 @@ export interface UpdateExam {
 
 export interface Attempt {
   id: number;
+  student: number;
+  exam: number;
+  exam_title: string;
+  exam_duration: number;
+  exam_end_time: string;
+  started_at: string;
+  submitted_at: string | null;
   status: string;
 }
+
 
 export interface ExamOption {
   id: number;

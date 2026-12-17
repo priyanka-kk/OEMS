@@ -1,6 +1,13 @@
 <div class="container mt-4">
   <h2>Online Examination</h2>
   <p>Attempt ID: {{ attemptId }}</p>
+  <div class="exam-timer">
+    <h3>Time Remaining</h3>
+    <h2>
+      {{ (remainingSeconds / 60) | number:'2.0-0' }} :
+      {{ (remainingSeconds % 60) | number:'2.0-0' }}
+    </h2>
+  </div>
 
   <p *ngIf="isLoading">Loading questions...</p>
 
