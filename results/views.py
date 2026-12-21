@@ -64,6 +64,51 @@ class StartExamView(APIView):
             status=status.HTTP_400_BAD_REQUEST
         )
 
+class AttemptQuestionsView(APIView):
+    permission_classes = [IsStudent]
+
+    def get(self, request, attempt_id):
+        attempt = get_object_or_404(
+            Attempt,
+            id=attempt_id,
+            student=request.user
+        )
+
+        if attempt.status != 'IN_PROGRESS':
+            return Response(
+                {"error": "This exam is not in progress."},
+                status=400
+            )
+
+        deadline = min(
+            attempt.started_at + timedelta(minutes=attempt.exam.duration),
+            attempt.exam.end_time
+        )
+
+        if timezone.now() > deadline:
+            print("Current time:", timezone.now())
+            print("Attempt started:", attempt.started_at)
+            print("Exam duration:", attempt.exam.duration)
+            print("Exam end time:", attempt.exam.end_time)
+            print("Calculated deadline:", deadline)
+            return Response(
+                {"error": "Exam time has expired."},
+                status=400
+            )
+
+        exam_questions = ExamQuestion.objects.filter(
+            exam=attempt.exam
+        ).select_related('question').order_by('question_order')
+
+        questions = [item.question for item in exam_questions]
+
+        serializer = StudentQuestionSerializer(
+            questions,
+            many=True
+        )
+
+        return Response(serializer.data)
+       
 
 
 class SaveAnswerView(APIView):
@@ -152,6 +197,7 @@ class SaveAnswerView(APIView):
                 else status.HTTP_200_OK
             )
         )
+    
 
 class SubmitExamView(APIView):
 
@@ -347,9 +393,9 @@ class ExaminerExamPerformanceView(APIView):
                 created_by=request.user
             ).annotate(
                 total_attempts=Count(
-                    'attempts',
-                    distinct=True
-                ),
+                'attempts__result',
+                distinct=True
+           ),
 
                 passed=Count(
                     'attempts__result',
@@ -387,14 +433,15 @@ class ExaminerExamPerformanceView(APIView):
 
             return Response(performance_data)
 
-        except Exception as e:
+        except Exception as error:
+            print("Error retrieving exam performance:", error)
+
             return Response(
                 {
-                    'error': 'Unable to retrieve exam performance.',
-                    'details': str(e)
+                    'error': 'Unable to retrieve exam performance.'
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )  
+            )
 
 class AdminReportsView(APIView):
 
@@ -443,15 +490,16 @@ class AdminReportsView(APIView):
                 }
             )
 
-        except Exception as e:
+        
+        except Exception as error:
+            print("Error generating admin reports:", error)
 
             return Response(
                 {
-                    'error': 'Unable to generate admin reports.',
-                    'details': str(e)
+                    'error': 'Unable to generate admin reports.'
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )   
+            )
 
 class AdminExamPerformanceView(APIView):
 
@@ -596,15 +644,16 @@ class AdminStudentPerformanceView(APIView):
 
             return Response(performance_data)
 
-        except Exception as e:
+        
+        except Exception as error:
+            print("Error retrieving student performance:", error)
 
             return Response(
                 {
-                    'error': 'Unable to retrieve student performance.',
-                    'details': str(e)
+                    'error': 'Unable to retrieve student performance.'
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            ) 
+            )       
 
 class AdminStudentPerformanceHistoryView(APIView):
 
@@ -672,65 +721,17 @@ class AdminStudentPerformanceHistoryView(APIView):
 
             }, status=status.HTTP_200_OK)
 
-        except Exception as e:
+        
+        except Exception as error:
+            print("Error retrieving student performance history:", error)
 
             return Response(
                 {
-                    'error': 'Unable to retrieve student performance history.',
-                    'details': str(e)
+                    'error': 'Unable to retrieve student performance history.'
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )                          
-
-
-
-class AttemptQuestionsView(APIView):
-    permission_classes = [IsStudent]
-
-    def get(self, request, attempt_id):
-        attempt = get_object_or_404(
-            Attempt,
-            id=attempt_id,
-            student=request.user
-        )
-
-        if attempt.status != 'IN_PROGRESS':
-            return Response(
-                {"error": "This exam is not in progress."},
-                status=400
             )
-
-        deadline = min(
-            attempt.started_at + timedelta(minutes=attempt.exam.duration),
-            attempt.exam.end_time
-        )
-
-        if timezone.now() > deadline:
-            print("Current time:", timezone.now())
-            print("Attempt started:", attempt.started_at)
-            print("Exam duration:", attempt.exam.duration)
-            print("Exam end time:", attempt.exam.end_time)
-            print("Calculated deadline:", deadline)
-            return Response(
-                {"error": "Exam time has expired."},
-                status=400
-            )
-
-        exam_questions = ExamQuestion.objects.filter(
-            exam=attempt.exam
-        ).select_related('question').order_by('question_order')
-
-        questions = [item.question for item in exam_questions]
-
-        serializer = StudentQuestionSerializer(
-            questions,
-            many=True
-        )
-
-        return Response(serializer.data)
-       
+                    
 
 
 
-
-        
