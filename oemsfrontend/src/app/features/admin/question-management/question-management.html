@@ -14,6 +14,91 @@
     {{ errorMessage }}
   </div>
 
+
+<!-- Assign Questions to Exam -->
+<div class="card mb-4">
+  <div class="card-header">
+    <h4>Assign Questions to Exam</h4>
+  </div>
+
+  <div class="card-body">
+
+    <div class="mb-3">
+      <label for="examSelect" class="form-label">
+        Select Exam
+      </label>
+
+      <select
+        id="examSelect"
+        class="form-select"
+        [(ngModel)]="selectedExamId"
+        (change)="onExamChange()">
+
+        <option [ngValue]="null">
+          -- Select Exam --
+        </option>
+
+        <option
+          *ngFor="let exam of exams"
+          [ngValue]="exam.id">
+
+          {{ exam.title }}
+
+        </option>
+
+      </select>
+    </div>
+
+
+<!-- Available Questions -->
+<div *ngIf="selectedExamId !== null" class="mt-4">
+
+  <h5>Available Questions</h5>
+
+  <div *ngIf="filteredQuestions.length === 0"
+       class="alert alert-info">
+    No questions available for this exam's subject.
+  </div>
+
+  <div *ngFor="let question of filteredQuestions"
+       class="card mb-3">
+
+    <div class="card-body">
+
+      <h6>{{ question.question_text }}</h6>
+
+      <p class="text-muted">
+        Difficulty: {{ question.difficulty }}
+      </p>
+
+      <ul>
+        <li *ngFor="let option of question.options">
+          {{ option.option_text }}
+
+          <span *ngIf="option.is_correct"
+                class="text-success">
+            (Correct Answer)
+          </span>
+        </li>
+      </ul>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+    <div *ngIf="selectedExamId">
+      <p class="text-success">
+        Exam selected successfully.
+      </p>
+    </div>
+
+  </div>
+</div>
+
+
   <!-- Add Question Form -->
   <div class="card mb-4">
 

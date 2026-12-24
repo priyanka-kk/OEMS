@@ -25,6 +25,13 @@ export interface Exam {
   created_at: string;
 }
 
+export interface AssignExamQuestion {
+  exam: number;
+  question: number;
+  marks: number;
+  question_order: number;
+}
+
 export interface CreateExam {
   title: string;
   subject: number;
@@ -259,6 +266,37 @@ deleteExam(id: number): Observable<void> {
         ? error
         : new Error('Unable to delete exam.')
     );
+  }
+}
+
+// Assign a question to an exam
+assignQuestionToExam(
+  data: AssignExamQuestion
+): Observable<any> {
+
+  try {
+
+    return this.http.post(
+      'http://127.0.0.1:8000/api/exam-questions/',
+      data,
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+
+  } catch (error) {
+
+    console.error(
+      'Unexpected question assignment error:',
+      error
+    );
+
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to assign question to exam.')
+    );
+
   }
 }
 

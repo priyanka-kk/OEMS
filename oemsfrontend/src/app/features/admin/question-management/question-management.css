@@ -1,1 +1,463 @@
 
+
+/* Main page */
+.container {
+  max-width: 1400px;
+  padding-bottom: 40px;
+}
+
+h3, h4 {
+  color: #1e293b;
+  font-weight: 700;
+}
+
+h4 {
+  margin-top: 35px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+/* Add Question Card */
+.card {
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.07);
+}
+
+.card-header {
+  background: #243b55 !important;
+  padding: 16px 22px;
+}
+
+.card-body {
+  padding: 25px;
+}
+
+.form-label {
+  color: #334155;
+  font-weight: 600;
+}
+
+.form-control,
+.form-select {
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 10px 12px;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+/* Buttons */
+.btn {
+  border-radius: 7px;
+  padding: 9px 18px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-success {
+  background: #16845b;
+  border-color: #16845b;
+}
+
+.btn-success:hover {
+  background: #116b49;
+}
+
+.btn-secondary {
+  background: #64748b;
+  border-color: #64748b;
+}
+
+/* Registered Questions Table */
+.table-responsive {
+  background: #ffffff;
+  border-radius: 12px;
+  overflow-x: auto;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.07);
+}
+
+.table {
+  margin-bottom: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 950px;
+}
+
+.table thead th {
+  background: #243b55;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 16px 14px;
+  border: none;
+  white-space: nowrap;
+}
+
+.table tbody td {
+  padding: 15px 14px;
+  color: #334155;
+  vertical-align: top;
+  border-color: #e2e8f0;
+  font-size: 14px;
+}
+
+.table-striped tbody tr:nth-of-type(odd) > * {
+  background-color: #f8fafc;
+}
+
+.table tbody tr:hover > * {
+  background-color: #eff6ff;
+  transition: background-color 0.2s ease;
+}
+
+/* Question text */
+.table tbody td:nth-child(2) {
+  min-width: 260px;
+  font-weight: 500;
+}
+
+/* Options */
+.table tbody td ul {
+  padding-left: 20px;
+}
+
+.table tbody td li {
+  margin-bottom: 7px;
+  line-height: 1.5;
+}
+
+/* Correct Answer Badge */
+.badge.bg-success {
+  background-color: #16845b !important;
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 11px;
+}
+
+/* Edit and Delete buttons */
+.table tbody td:last-child {
+  min-width: 145px;
+  white-space: nowrap;
+}
+
+.table tbody td:last-child button {
+  padding: 7px 13px;
+  margin: 2px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.table tbody td:last-child button:first-child {
+  background: #2563eb;
+  color: white;
+}
+
+.table tbody td:last-child button:first-child:hover {
+  background: #1d4ed8;
+}
+
+.table tbody td:last-child button:last-child {
+  background: #dc3545;
+  color: white;
+}
+
+.table tbody td:last-child button:last-child:hover {
+  background: #b91c1c;
+}
+
+/* Responsive layout */
+@media (max-width: 768px) {
+  .card-body {
+    padding: 16px;
+  }
+
+  h3 {
+    font-size: 22px;
+  }
+
+  h4 {
+    font-size: 19px;
+  }
+
+  .table thead th,
+  .table tbody td {
+    padding: 10px;
+  }
+}
+
+
+/* Compact question rows */
+.table tbody td {
+  padding: 12px 14px;
+  vertical-align: middle;
+}
+
+/* Keep question text readable */
+.table tbody td:nth-child(2) {
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+/* Compact option list */
+.table tbody td ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.table tbody td li {
+  padding: 2px 0;
+  margin-bottom: 3px;
+}
+
+/* Correct badge alignment */
+.table tbody td li .badge {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Align action buttons */
+.table tbody td:last-child {
+  vertical-align: top;
+  padding-top: 18px;
+  min-width: 160px;
+}
+
+.table tbody td:last-child button {
+  margin: 2px;
+}
+
+
+/* Consistent table cell alignment */
+.table tbody td {
+  vertical-align: top !important;
+  padding: 16px 14px;
+}
+
+/* Keep question text aligned at the top */
+.table tbody td:nth-child(2) {
+  vertical-align: top !important;
+  padding-top: 16px;
+}
+
+/* Align action buttons at the top */
+.table tbody td:last-child {
+  vertical-align: top !important;
+  padding-top: 16px;
+}
+
+/* Consistent option spacing */
+.table tbody td ul {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.table tbody td li {
+  margin-bottom: 8px;
+}
+
+
+/* Make question options more compact */
+.table tbody td ul {
+  padding-left: 18px;
+}
+
+.table tbody td li {
+  margin-bottom: 3px;
+  padding: 0;
+  line-height: 1.4;
+}
+
+/* Reduce table cell spacing */
+.table tbody td {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+/* Keep action buttons compact */
+.table tbody td:last-child button {
+  padding: 7px 13px;
+  margin-right: 4px;
+}
+
+
+/* Question Management heading */
+.container h3 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 25px;
+}
+
+/* Main question form card */
+.card {
+  border: none;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.08);
+  margin-bottom: 35px;
+}
+
+/* Navy blue form header */
+.card-header {
+  background: #243b55 !important;
+  color: white;
+  padding: 18px 25px;
+  border: none;
+}
+
+.card-header h5 {
+  font-size: 21px;
+  font-weight: 600;
+}
+
+/* Form body */
+.card-body {
+  padding: 30px;
+  background: #ffffff;
+}
+
+/* Form labels */
+.card-body .form-label {
+  display: block;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 9px;
+}
+
+/* Input fields and dropdowns */
+.card-body .form-control,
+.card-body .form-select {
+  min-height: 45px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 15px;
+  color: #334155;
+  transition: all 0.2s ease;
+}
+
+/* Question textarea */
+.card-body textarea.form-control {
+  min-height: 110px;
+  resize: vertical;
+}
+
+/* Focus effect */
+.card-body .form-control:focus,
+.card-body .form-select:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+/* Section headings */
+.card-body h6 {
+  color: #243b55;
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+
+/* Section separators */
+.card-body hr {
+  border-color: #cbd5e1;
+  margin: 25px 0;
+}
+
+/* Correct answer section */
+.card-body .fw-bold {
+  color: #243b55;
+}
+
+.card-body .form-check {
+  padding: 8px 12px 8px 35px;
+  border-radius: 7px;
+  transition: background 0.2s ease;
+}
+
+.card-body .form-check:hover {
+  background: #f1f5f9;
+}
+
+.card-body .form-check-input {
+  cursor: pointer;
+}
+
+.card-body .form-check-label {
+  cursor: pointer;
+  color: #334155;
+}
+
+/* Save and Reset buttons */
+.card-body .btn {
+  min-width: 110px;
+  padding: 10px 20px;
+  border-radius: 7px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.card-body .btn-success {
+  background: #16845b;
+  border-color: #16845b;
+}
+
+.card-body .btn-success:hover {
+  background: #116b49;
+}
+
+.card-body .btn-secondary {
+  background: #64748b;
+  border-color: #64748b;
+}
+
+.card-body .btn-secondary:hover {
+  background: #475569;
+}
+
+/* Responsive form */
+@media (max-width: 768px) {
+  .card-body {
+    padding: 18px;
+  }
+
+  .container h3 {
+    font-size: 23px;
+  }
+
+  .card-header h5 {
+    font-size: 18px;
+  }
+}
+
+
+/* Correct answer radio selection */
+.card-body .form-check:has(.form-check-input:checked) {
+  background-color: #e8f5ee;
+  border: 1px solid #b7e4c7;
+}
+
+.card-body .form-check-input:checked {
+  background-color: #16845b;
+  border-color: #16845b;
+}
+
+/* Button hover effect */
+.card-body .btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+}
+
+
+
+
+

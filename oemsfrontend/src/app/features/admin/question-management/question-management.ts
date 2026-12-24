@@ -11,7 +11,8 @@ import {
   FormGroup,
   FormControl,
   Validators,
-  ReactiveFormsModule
+  ReactiveFormsModule,
+  FormsModule
 } from '@angular/forms';
 
 import {
@@ -26,10 +27,12 @@ import {
   Subject
 } from '../../../services/subject';
 
+import { ExamService,Exam } from '../../../services/exam';
+
 @Component({
   selector: 'app-question-management',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule,FormsModule],
   templateUrl: './question-management.html',
   styleUrl: './question-management.css'
 })
@@ -37,11 +40,21 @@ export class QuestionManagement implements OnInit {
 
   private questionService = inject(QuestionService);
   private subjectService = inject(SubjectService);
+  private examService = inject(ExamService);
   private cdr = inject(ChangeDetectorRef);
+
 
   questions: Question[] = [];
   subjects: Subject[] = [];
   editingQuestionId: number | null = null;
+
+  exams: Exam[] = [];
+  selectedExamId: number | null = null;
+  filteredQuestions: Question[] = [];
+
+  selectedQuestionIds: number[] = [];
+  questionMarks: { [questionId: number]: number } = {};
+
 
   isLoading = false;
   isSaving = false;
@@ -79,6 +92,8 @@ export class QuestionManagement implements OnInit {
   ngOnInit(): void {
     this.loadSubjects();
     this.loadQuestions();
+    this.loadExams();
+    
   }
 
   //subjects
@@ -105,6 +120,80 @@ export class QuestionManagement implements OnInit {
       this.cdr.markForCheck();
     }
   }
+
+
+  // Load exams
+  loadExams(): void {
+    try {
+      this.examService.getExams().subscribe({
+
+        next: (data) => {
+          this.exams = data;
+          this.cdr.markForCheck();
+
+          console.log('Exams loaded:', data.length);
+        },
+
+        error: (error: Error) => {
+          console.error('Loading exams failed:', error);
+          this.errorMessage = error.message || 'Unable to load exams.';
+          this.cdr.markForCheck();
+        }
+
+      });
+
+    } catch (error) {
+      console.error('Unexpected exam loading error:', error);
+      this.errorMessage = 'Unable to load exams.';
+      this.cdr.markForCheck();
+    }
+  }
+
+
+  // Handle exam selection
+  
+  onExamChange(): void {
+    try {
+      this.errorMessage = '';
+      this.successMessage = '';
+
+      if (this.selectedExamId === null) {
+        this.filteredQuestions = [];
+        return;
+      }
+
+      const selectedExam = this.exams.find(
+        exam => exam.id === this.selectedExamId
+      );
+
+      if (!selectedExam) {
+        this.errorMessage = 'Selected exam not found.';
+        this.filteredQuestions = [];
+        return;
+      }
+
+      // Filter questions using the exam subject
+      this.filteredQuestions = this.questions.filter(
+        question => question.subject === selectedExam.subject
+      );
+
+      console.log(
+        'Questions available for this exam:',
+        this.filteredQuestions.length
+      );
+
+      this.cdr.markForCheck();
+
+    } catch (error) {
+      console.error('Question filtering failed:', error);
+      this.errorMessage = 'Unable to filter questions.';
+      this.filteredQuestions = [];
+      this.cdr.markForCheck();
+    }
+  }
+
+  
+
 
   //questions
   loadQuestions(): void {
