@@ -150,6 +150,14 @@ export interface AdminStudentPerformanceHistory {
   exam_history: AdminStudentExamHistory[];
 }
 
+export interface ExamQuestionAssignment {
+  id: number;
+  exam: number;
+  question: number;
+  marks: number;
+  question_order: number;
+}
+
 
 
 @Injectable({
@@ -297,6 +305,25 @@ assignQuestionToExam(
         : new Error('Unable to assign question to exam.')
     );
 
+  }
+}
+
+  getExamQuestionAssignments(): Observable<ExamQuestionAssignment[]> {
+  try {
+    return this.http.get<ExamQuestionAssignment[]>(
+      'http://127.0.0.1:8000/api/exam-questions/',
+      { headers: this.getHeaders() }
+    ).pipe(
+      catchError(error => this.handleError(error))
+    );
+  } catch (error) {
+    console.error('Loading exam question assignments failed:', error);
+
+    return throwError(() =>
+      error instanceof Error
+        ? error
+        : new Error('Unable to load exam question assignments.')
+    );
   }
 }
 

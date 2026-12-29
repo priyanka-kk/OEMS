@@ -1,4 +1,6 @@
 from django.shortcuts import get_object_or_404
+from django.http import Http404
+import logging
 from django.utils import timezone
 from django.db import transaction
 from django.db.models import Sum,Count,Q,Avg
@@ -19,50 +21,72 @@ from .serializers import(
 ) 
 from questions.serializers import StudentQuestionSerializer
 
+logger = logging.getLogger(__name__)
+
+
 class StartExamView(APIView):
 
     permission_classes = [IsStudent]
 
     def post(self, request, exam_id):
+        try:
+            exam = get_object_or_404(Exam, id=exam_id)
+            now = timezone.now()
 
-        exam = get_object_or_404(Exam, id=exam_id)
-        now = timezone.now()
+            if not exam.is_published:
+                return Response(
+                    {"error": "This Exam is not published."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-        if not exam.is_published:
-            return Response(
-                {"error": "This Exam is not published."},
-                status=status.HTTP_400_BAD_REQUEST
+            if now < exam.start_time or now > exam.end_time:
+                return Response(
+                    {"error": "This exam is not currently available."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            if not ExamQuestion.objects.filter(exam=exam).exists():
+                return Response(
+                    {"error": "This exam has no questions."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            attempt, created = Attempt.objects.get_or_create(
+                student=request.user,
+                exam=exam
             )
 
-        if now < exam.start_time or now > exam.end_time:
-            return Response(
-                {"error": "This exam is not currently available."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if not ExamQuestion.objects.filter(exam=exam).exists():
-            return Response(
-                {"error": "This exam has no questions"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        attempt, created = Attempt.objects.get_or_create(
-            student=request.user,
-            exam=exam
-        )
-
-        if created:
             serializer = AttemptSerializer(attempt)
-            return Response(serializer.data, status=201)
 
-        if attempt.status == 'IN_PROGRESS':
-            serializer = AttemptSerializer(attempt)
-            return Response(serializer.data, status=200)
+            if created:
+                return Response(
+                    serializer.data,
+                    status=status.HTTP_201_CREATED
+                )
 
-        return Response(
-            {"error": "You have already submitted this exam."},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+            if attempt.status == 'IN_PROGRESS':
+                return Response(
+                    serializer.data,
+                    status=status.HTTP_200_OK
+                )
+
+            return Response(
+                {"error": "You have already submitted this exam."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        except Http404:
+            return Response(
+                {"error": "Examination not found."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        except Exception:
+            logger.exception("Unexpected error while starting exam.")
+            return Response(
+                {"error": "Unable to start examination. Please try again."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 class AttemptQuestionsView(APIView):
     permission_classes = [IsStudent]
@@ -86,11 +110,7 @@ class AttemptQuestionsView(APIView):
         )
 
         if timezone.now() > deadline:
-            print("Current time:", timezone.now())
-            print("Attempt started:", attempt.started_at)
-            print("Exam duration:", attempt.exam.duration)
-            print("Exam end time:", attempt.exam.end_time)
-            print("Calculated deadline:", deadline)
+            
             return Response(
                 {"error": "Exam time has expired."},
                 status=400
@@ -116,88 +136,97 @@ class SaveAnswerView(APIView):
     permission_classes = [IsStudent]
 
     def post(self, request):
+        try:
+            attempt_id = request.data.get('attempt')
+            question_id = request.data.get('question')
+            option_id = request.data.get('selected_option')
 
-        attempt_id = request.data.get('attempt')
-        question_id = request.data.get('question')
-        option_id = request.data.get('selected_option')
+            if not attempt_id or not question_id:
+                return Response(
+                    {"error": "Attempt ID and Question ID are required."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-        print("Logged-in user ID:", request.user.id)
-        print("Attempt ID received:", attempt_id)
-        print("Question ID received:", question_id)
-
-        attempt = get_object_or_404(
-            Attempt,
-            id=attempt_id,
-            student=request.user
-        )
-
-        # Check attempt status
-        if attempt.status != 'IN_PROGRESS':
-            return Response(
-                {"error": "This attempt is already submitted."},
-                status=status.HTTP_400_BAD_REQUEST
+            attempt = get_object_or_404(
+                Attempt,
+                id=attempt_id,
+                student=request.user
             )
 
-        # Check exam deadline
-        deadline = min(
-            attempt.started_at + timedelta(
-                minutes=attempt.exam.duration
-            ),
-            attempt.exam.end_time
-        )
+            if attempt.status != 'IN_PROGRESS':
+                return Response(
+                    {"error": "This attempt is already submitted."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-        if timezone.now() > deadline:
-            return Response(
-                {"error": "Exam time has expired. Submit your exam."},
-                status=status.HTTP_400_BAD_REQUEST
+            deadline = min(
+                attempt.started_at + timedelta(
+                    minutes=attempt.exam.duration
+                ),
+                attempt.exam.end_time
             )
 
-        # Get question
-        question = get_object_or_404(
-            Question,
-            id=question_id
-        )
+            if timezone.now() > deadline:
+                return Response(
+                    {"error": "Exam time has expired. Submit your exam."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-        # Verify question belongs to exam
-        if not ExamQuestion.objects.filter(
-            exam=attempt.exam,
-            question=question
-        ).exists():
-            return Response(
-                {"error": "This question does not belong to this exam."},
-                status=status.HTTP_400_BAD_REQUEST
+            question = get_object_or_404(
+                Question,
+                id=question_id
             )
 
-        # Get selected option
-        option = None
-
-        if option_id is not None:
-            option = get_object_or_404(
-                Option,
-                id=option_id,
+            if not ExamQuestion.objects.filter(
+                exam=attempt.exam,
                 question=question
+            ).exists():
+                return Response(
+                    {"error": "This question does not belong to this exam."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            option = None
+
+            if option_id is not None:
+                option = get_object_or_404(
+                    Option,
+                    id=option_id,
+                    question=question
+                )
+
+            answer, created = Answer.objects.update_or_create(
+                attempt=attempt,
+                question=question,
+                defaults={
+                    'selected_option': option
+                }
             )
 
-        # Save or update answer
-        answer, created = Answer.objects.update_or_create(
-            attempt=attempt,
-            question=question,
-            defaults={
-                'selected_option': option
-            }
-        )
+            serializer = AnswerSerializer(answer)
 
-        serializer = AnswerSerializer(answer)
-
-        return Response(
-            serializer.data,
-            status=(
-                status.HTTP_201_CREATED
-                if created
-                else status.HTTP_200_OK
+            return Response(
+                serializer.data,
+                status=(
+                    status.HTTP_201_CREATED
+                    if created
+                    else status.HTTP_200_OK
+                )
             )
-        )
-    
+
+        except Http404:
+            return Response(
+                {"error": "Requested examination data not found."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        except Exception:
+            logger.exception("Unexpected error while saving exam answer.")
+            return Response(
+                {"error": "Unable to save answer. Please try again."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            ) 
+           
 
 class SubmitExamView(APIView):
 
@@ -205,108 +234,103 @@ class SubmitExamView(APIView):
 
     @transaction.atomic
     def post(self, request, attempt_id):
-
-        attempt = get_object_or_404(
-            Attempt.objects.select_for_update(),
-            id=attempt_id,
-            student=request.user
-        )
-
-        if attempt.status != 'IN_PROGRESS':
-            return Response(
-                {"error": "This exam has already been submitted."},
-                status=status.HTTP_400_BAD_REQUEST
+        try:
+            attempt = get_object_or_404(
+                Attempt.objects.select_for_update(),
+                id=attempt_id,
+                student=request.user
             )
 
-        now = timezone.now()
+            if attempt.status != 'IN_PROGRESS':
+                return Response(
+                    {"error": "This exam has already been submitted."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-        deadline = min(
-            attempt.started_at + timedelta(
-                minutes=attempt.exam.duration
-            ),
-            attempt.exam.end_time
-        )
+            now = timezone.now()
 
-        auto_submitted = now > deadline
-
-        exam_questions = ExamQuestion.objects.filter(
-            exam=attempt.exam
-        ).select_related('question')
-
-
-        if not exam_questions.exists():
-            return Response(
-                {"error": "This exam has no questions."},
-                status=status.HTTP_400_BAD_REQUEST
+            deadline = min(
+                attempt.started_at + timedelta(
+                    minutes=attempt.exam.duration
+                ),
+                attempt.exam.end_time
             )
 
-        
+            auto_submitted = now > deadline
 
-        total_marks = exam_questions.aggregate(
-            total=Sum('marks')
-        )['total'] or 0
+            exam_questions = ExamQuestion.objects.filter(
+                exam=attempt.exam
+            ).select_related('question')
 
-        obtained_marks = 0
+            if not exam_questions.exists():
+                return Response(
+                    {"error": "This exam has no questions."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-        for exam_question in exam_questions:
+            total_marks = exam_questions.aggregate(
+                total=Sum('marks')
+            )['total'] or 0
 
-            answer = Answer.objects.filter(
+            obtained_marks = 0
+
+            for exam_question in exam_questions:
+                answer = Answer.objects.filter(
+                    attempt=attempt,
+                    question=exam_question.question
+                ).select_related('selected_option').first()
+
+                if (
+                    answer
+                    and answer.selected_option
+                    and answer.selected_option.is_correct
+                ):
+                    obtained_marks += exam_question.marks
+
+            percentage = (
+                (obtained_marks / total_marks) * 100
+                if total_marks > 0
+                else 0
+            )
+
+            is_passed = percentage >= 40
+
+            attempt.status = (
+                'AUTO_SUBMITTED'
+                if auto_submitted
+                else 'SUBMITTED'
+            )
+
+            attempt.submitted_at = now
+            attempt.save()
+
+            result = Result.objects.create(
                 attempt=attempt,
-                question=exam_question.question
-            ).select_related('selected_option').first()
-            print("Question:", exam_question.question.question_text)
-            print("Question marks:", exam_question.marks)
+                total_marks=total_marks,
+                obtained_marks=obtained_marks,
+                percentage=percentage,
+                is_passed=is_passed
+            )
 
-            if answer:
-                print("Selected option:", answer.selected_option)
-                print("Selected option correct:",
-                      answer.selected_option.is_correct
-                      if answer.selected_option else None)
-            else:
-                print("No answer found!")
+            serializer = ResultSerializer(result)
 
-            if (
-                answer
-                and answer.selected_option
-                and answer.selected_option.is_correct
-            ):
-                obtained_marks += exam_question.marks
-            print("Current obtained marks:", obtained_marks)
-        # Calculate percentage after checking all questions
-        percentage = (
-            (obtained_marks / total_marks) * 100
-            if total_marks > 0
-            else 0
-        )
+            return Response(
+                serializer.data,
+                status=status.HTTP_201_CREATED
+            )
 
-        is_passed = percentage >= 40
+        except Http404:
+            return Response(
+                {"error": "Examination attempt not found."},
+                status=status.HTTP_404_NOT_FOUND
+            )
 
-        # Update attempt status
-        attempt.status = (
-            'AUTO_SUBMITTED'
-            if auto_submitted
-            else 'SUBMITTED'
-        )
-
-        attempt.submitted_at = now
-        attempt.save()
-
-        # Create result
-        result = Result.objects.create(
-            attempt=attempt,
-            total_marks=total_marks,
-            obtained_marks=obtained_marks,
-            percentage=percentage,
-            is_passed=is_passed
-        )
-
-        serializer = ResultSerializer(result)
-
-        return Response(
-            serializer.data,
-            status=status.HTTP_201_CREATED
-        )
-
+        except Exception:
+            logger.exception("Unexpected error while submitting exam.")
+            return Response(
+                {"error": "Unable to submit examination. Please try again."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 class ResultDetailView(APIView):
     permission_classes=[IsStudent]

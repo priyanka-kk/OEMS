@@ -27,7 +27,11 @@ import {
   Subject
 } from '../../../services/subject';
 
-import { ExamService,Exam } from '../../../services/exam';
+import { 
+  ExamService,
+  Exam,
+  AssignExamQuestion,
+  ExamQuestionAssignment} from '../../../services/exam';
 
 @Component({
   selector: 'app-question-management',
@@ -51,6 +55,7 @@ export class QuestionManagement implements OnInit {
   exams: Exam[] = [];
   selectedExamId: number | null = null;
   filteredQuestions: Question[] = [];
+  examQuestionAssignments: ExamQuestionAssignment[] = [];
 
   selectedQuestionIds: number[] = [];
   questionMarks: { [questionId: number]: number } = {};
@@ -93,6 +98,7 @@ export class QuestionManagement implements OnInit {
     this.loadSubjects();
     this.loadQuestions();
     this.loadExams();
+    this.loadExamQuestionAssignments();
     
   }
 
@@ -149,6 +155,27 @@ export class QuestionManagement implements OnInit {
     }
   }
 
+  loadExamQuestionAssignments(): void {
+    try {
+      this.examService.getExamQuestionAssignments().subscribe({
+        next: (data) => {
+          this.examQuestionAssignments = data;
+          console.log('Exam question assignments loaded:', data.length);
+          this.cdr.markForCheck();
+        },
+        error: (error: Error) => {
+          console.error('Loading exam question assignments failed:', error);
+          this.errorMessage = error.message || 'Unable to load assignments.';
+          this.cdr.markForCheck();
+        }
+      });
+    } catch (error) {
+      console.error('Unexpected assignment loading error:', error);
+      this.errorMessage = 'Unable to load assignments.';
+      this.cdr.markForCheck();
+    }
+  }
+
 
   // Handle exam selection
   
@@ -173,8 +200,14 @@ export class QuestionManagement implements OnInit {
       }
 
       // Filter questions using the exam subject
+      const assignedQuestionIds = this.examQuestionAssignments
+        .filter(assignment => assignment.exam === selectedExam.id)
+        .map(assignment => assignment.question);
+
       this.filteredQuestions = this.questions.filter(
-        question => question.subject === selectedExam.subject
+        question =>
+          question.subject === selectedExam.subject &&
+          !assignedQuestionIds.includes(question.id)
       );
 
       console.log(
@@ -192,7 +225,189 @@ export class QuestionManagement implements OnInit {
     }
   }
 
+
+  // Select or deselect a question
+  toggleQuestion(questionId: number, checked: boolean): void {
+    try {
+      if (checked) {
+        if (!this.selectedQuestionIds.includes(questionId)) {
+          this.selectedQuestionIds.push(questionId);
+        }
+
+      // Set default marks
+      if (!this.questionMarks[questionId]) {
+        this.questionMarks[questionId] = 5;
+      }
+
+      } else {
+        this.selectedQuestionIds =
+        this.selectedQuestionIds.filter(id => id !== questionId);
+      }
+
+      this.cdr.markForCheck();
+
+    } catch (error) {
+      console.error('Question selection failed:', error);
+      this.errorMessage = 'Unable to select question.';
+      this.cdr.markForCheck();
+    }
+  }
+
+
+  // Update marks for a question
+  updateQuestionMarks(questionId: number, value: string): void {
+    try {
+      const marks = Number(value);
+
+      if (!Number.isFinite(marks) || marks < 1) {
+        this.errorMessage = 'Marks must be at least 1.';
+        return;
+      }
+
+      this.questionMarks[questionId] = marks;
+      this.errorMessage = '';
+
+      this.cdr.markForCheck();
+
+    } catch (error) {
+      console.error('Question marks update failed:', error);
+      this.errorMessage = 'Unable to update question marks.';
+      this.cdr.markForCheck();
+    }
+  }
+
+
+  assignSelectedQuestions(): void {
+    try {
+      this.errorMessage = '';
+      this.successMessage = '';
+
+      if (this.selectedExamId === null) {
+        this.errorMessage = 'Please select an exam.';
+        return;
+      }
+
+      if (this.selectedQuestionIds.length === 0) {
+        this.errorMessage = 'Please select at least one question.';
+        return;
+      }
+
+      const selectedExam = this.exams.find(
+        exam => exam.id === this.selectedExamId
+      );
+
+      if (!selectedExam) {
+        this.errorMessage = 'Selected exam not found.';
+        return;
+      }
+
+      // Validate selected questions
+      for (const questionId of this.selectedQuestionIds) {
+        const question = this.questions.find(
+          item => item.id === questionId
+        );
+
+        if (!question || question.subject !== selectedExam.subject) {
+          this.errorMessage = 'Invalid question selected.';
+          return;
+        }
+
+        const marks = this.questionMarks[questionId] ?? 5;
+
+        if (!Number.isFinite(marks) || marks < 1) {
+          this.errorMessage = 'Marks must be at least 1.';
+          return;
+        }
+      
+      }
+      
+    
+    
   
+  // Submit selected questions to Django API
+  let completedCount = 0;
+  let failedCount = 0;
+
+  this.isSaving = true;
+
+  const selectedQuestionIds = [...this.selectedQuestionIds];
+
+  selectedQuestionIds.forEach((questionId, index) => {
+
+    const assignmentData: AssignExamQuestion = {
+      exam: this.selectedExamId!,
+      question: questionId,
+      marks: this.questionMarks[questionId] ?? 5,
+      question_order: index + 1
+    };
+
+    try {
+      this.examService.assignQuestionToExam(assignmentData)
+        .subscribe({
+
+        next: () => {
+          completedCount++;
+
+            if (completedCount + failedCount === selectedQuestionIds.length) {
+              this.isSaving = false;
+
+              if (failedCount === 0) {
+                this.successMessage =
+                  'All selected questions assigned successfully!';
+
+                this.selectedQuestionIds = [];
+              } else {
+                this.errorMessage =
+                  `${completedCount} questions assigned. ${failedCount} failed.`;
+              } 
+
+              this.cdr.markForCheck();
+            }
+          },
+
+        error: (error: Error) => {
+          console.error('Question assignment failed:', error);
+          failedCount++;
+
+          if (completedCount + failedCount === selectedQuestionIds.length) {
+            this.isSaving = false;
+            this.errorMessage =
+              `${completedCount} questions assigned. ${failedCount} failed.`;
+
+            this.cdr.markForCheck();
+          }
+        }
+
+      });
+
+    } catch (error) {
+        console.error('Unexpected assignment error:', error);
+        failedCount++;
+
+        if (completedCount + failedCount === selectedQuestionIds.length) {
+          this.isSaving = false;
+          this.errorMessage =
+            `${completedCount} questions assigned. ${failedCount} failed.`;
+
+          this.cdr.markForCheck();
+        }
+      }
+
+    });
+  } catch (error) {
+    console.error(
+      'Question assignment validation failed:',
+        error
+    );
+
+    this.errorMessage = 'Unable to prepare question assignment.';
+    this.cdr.markForCheck();
+  }
+}
+
+ 
+
+
 
 
   //questions

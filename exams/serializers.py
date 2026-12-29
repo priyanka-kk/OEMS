@@ -71,11 +71,31 @@ class ExamSerializer(serializers.ModelSerializer):
                 exam.is_published if exam else False
             )
 
-            # Prevent modification of an already published exam
+            # Prevent unauthorized modifications to published exams
             if exam and exam.is_published:
-                raise serializers.ValidationError({
-                    'exam': 'A published exam cannot be modified.'
-                })
+
+                request = self.context.get('request')
+                user = getattr(request, 'user', None)
+
+                is_admin = (
+                    user
+                    and user.is_authenticated
+                    and (user.is_superuser or user.role == 'ADMIN')
+                )
+
+                allowed_fields = {'start_time', 'end_time'}
+
+                if not is_admin:
+                    raise serializers.ValidationError({
+                        'exam': 'Published exams cannot be modified by examiners.'
+                    })
+
+                    restricted_fields = set(attrs.keys()) - allowed_fields
+
+                    if restricted_fields:
+                        raise serializers.ValidationError({
+                            'exam': 'Only start time and end time can be changed after publishing.'
+                        })
 
             # Prevent publishing an exam without questions
             if exam and is_published:

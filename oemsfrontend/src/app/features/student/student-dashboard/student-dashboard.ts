@@ -8,7 +8,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { ExamService, Exam, Attempt,ExamResult} from '../../../services/exam';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize,interval,Subscription} from 'rxjs';
 
 @Component({
   selector: 'app-student-dashboard',
@@ -37,11 +37,19 @@ export class StudentDashboard implements OnInit {
   studentResults: ExamResult[] = [];
   isResultsLoading = false;
   resultsError = '';
+  private timeSubscription?: Subscription;
 
   ngOnInit(): void {
     this.loadExams();
     this.loadStudentResults();
-}
+    this.timeSubscription=interval(10000).subscribe(()=>{
+      this.cdr.detectChanges();
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.timeSubscription?.unsubscribe();
+  }
 
   loadExams(): void {
     this.isLoading = true;
