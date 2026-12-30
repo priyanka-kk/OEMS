@@ -38,6 +38,8 @@ export class AdminDashboard implements OnInit {
   // Selected student history
   selectedStudentHistory: AdminStudentPerformanceHistory | null = null;
 
+  selectedStudentId: number | null = null;
+
   isStudentHistoryLoading = false;
   studentHistoryError = '';
 
@@ -139,6 +141,7 @@ loadAdminStudentPerformance(): void {
 loadStudentPerformanceHistory(studentId: number): void {
 
   this.isStudentHistoryLoading = true;
+  this.selectedStudentId = studentId;
   this.studentHistoryError = '';
   this.selectedStudentHistory = null;
 

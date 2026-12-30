@@ -233,9 +233,17 @@
     </div>
 
     <!-- Error -->
-    <div *ngIf="studentPerformanceError" class="alert alert-danger">
-      {{ studentPerformanceError }}
-    </div>
+  <div *ngIf="studentPerformanceError" class="alert alert-danger">
+
+    {{ studentPerformanceError }}
+    <button  
+      type="button"
+      class="btn btn-sm btn-outline-danger ms-3"
+      (click)="loadAdminStudentPerformance()"
+      [disabled]="isStudentPerformanceLoading">
+      Retry
+    </button>
+  </div>
 
     <!-- Performance Table -->
     <div class="table-responsive"
@@ -327,7 +335,6 @@
     </button>
 
   </div>
-
   <div class="card-body">
 
     <!-- Loading -->
@@ -336,8 +343,18 @@
     </div>
 
     <!-- Error -->
+
     <div *ngIf="studentHistoryError" class="alert alert-danger">
+
       {{ studentHistoryError }}
+
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-danger ms-3"
+        (click)="selectedStudentId !== null && loadStudentPerformanceHistory(selectedStudentId)"
+        [disabled]="isStudentHistoryLoading">
+        Retry
+      </button>
     </div>
 
     <!-- Student Details -->

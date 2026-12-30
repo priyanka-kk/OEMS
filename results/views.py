@@ -91,46 +91,66 @@ class StartExamView(APIView):
 class AttemptQuestionsView(APIView):
     permission_classes = [IsStudent]
 
+    
     def get(self, request, attempt_id):
-        attempt = get_object_or_404(
-            Attempt,
-            id=attempt_id,
-            student=request.user
-        )
-
-        if attempt.status != 'IN_PROGRESS':
-            return Response(
-                {"error": "This exam is not in progress."},
-                status=400
+        try:
+            attempt = get_object_or_404(
+                Attempt,
+                id=attempt_id,
+                student=request.user
             )
 
-        deadline = min(
-            attempt.started_at + timedelta(minutes=attempt.exam.duration),
-            attempt.exam.end_time
-        )
+            if attempt.status != 'IN_PROGRESS':
+                return Response(
+                    {"error": "This exam is not in progress."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-        if timezone.now() > deadline:
-            
-            return Response(
-                {"error": "Exam time has expired."},
-                status=400
+            deadline = min(
+                attempt.started_at + timedelta(
+                    minutes=attempt.exam.duration
+                ),
+                attempt.exam.end_time
             )
 
-        exam_questions = ExamQuestion.objects.filter(
-            exam=attempt.exam
-        ).select_related('question').order_by('question_order')
+            if timezone.now() > deadline:
+                return Response(
+                    {"error": "Exam time has expired."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-        questions = [item.question for item in exam_questions]
+            exam_questions = ExamQuestion.objects.filter(
+                exam=attempt.exam
+            ).select_related('question').order_by('question_order')
 
-        serializer = StudentQuestionSerializer(
-            questions,
-            many=True
-        )
+            questions = [item.question for item in exam_questions]
 
-        return Response(serializer.data)
+            serializer = StudentQuestionSerializer(
+                questions,
+                many=True
+            )
+
+            return Response(
+                serializer.data,
+                status=status.HTTP_200_OK
+            )
+
+        except Http404:
+            return Response(
+                {"error": "Examination attempt not found."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        except Exception:
+            logger.exception(
+                "Unexpected error while retrieving attempt questions."
+            )
+            return Response(
+                {"error": "Unable to retrieve examination questions. Please try again."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
        
-
-
 class SaveAnswerView(APIView):
 
     permission_classes = [IsStudent]
@@ -335,17 +355,37 @@ class SubmitExamView(APIView):
 class ResultDetailView(APIView):
     permission_classes=[IsStudent]
 
-    def get(self,request,attempt_id):
+    
+    def get(self, request, attempt_id):
+        try:
+            result = get_object_or_404(
+                Result.objects.select_related('attempt__exam'),
+                attempt_id=attempt_id,
+                attempt__student=request.user
+            )
 
-        result=get_object_or_404(
-            Result.objects.select_related('attempt__exam'),
-            attempt_id=attempt_id,
-            attempt__student=request.user
-        )
+            serializer = ResultSerializer(result)
 
-        serializer=ResultSerializer(result)
+            return Response(
+                serializer.data,
+                status=status.HTTP_200_OK
+            )
 
-        return Response(serializer.data)
+        except Http404:
+            return Response(
+                {"error": "Examination result not found."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        except Exception:
+            logger.exception(
+                "Unexpected error while retrieving student result."
+            )
+            return Response(
+                {"error": "Unable to retrieve examination result. Please try again."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
 
 class StudentResultsView(APIView):
     permission_classes = [IsStudent]
@@ -368,13 +408,15 @@ class StudentResultsView(APIView):
                 status=status.HTTP_200_OK
             )
 
-        except Exception as error:
-            print("Error retrieving student results:", error)
+        except Exception:
+            logger.exception(
+                "Unexpected error while retrieving student results."
+            )
 
             return Response(
-                {"error": "Unable to retrieve examination results."},
+                {"error": "Unable to retrieve examination results. Please try again."},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            ) 
+            )
 
 class ExaminerResultsView(APIView):
 
@@ -397,14 +439,17 @@ class ExaminerResultsView(APIView):
 
             return Response(serializer.data)
 
-        except Exception as e:
+        except Exception:
+            logger.exception(
+                "Unexpected error while retrieving examiner results."
+            )
+
             return Response(
                 {
-                    'error': 'Unable to retrieve examination results.',
-                    'details': str(e)
+                    'error': 'Unable to retrieve examination results. Please try again.'
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )  
+            )
 
 class ExaminerExamPerformanceView(APIView):
 
@@ -457,16 +502,19 @@ class ExaminerExamPerformanceView(APIView):
 
             return Response(performance_data)
 
-        except Exception as error:
-            print("Error retrieving exam performance:", error)
+        except Exception:
+            logger.exception(
+                "Unexpected error while retrieving examiner exam performance."
+            )
 
             return Response(
                 {
-                    'error': 'Unable to retrieve exam performance.'
+                    'error': 'Unable to retrieve exam performance. Please try again.'
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
+        
 class AdminReportsView(APIView):
 
     permission_classes = [IsAdmin]
@@ -515,12 +563,14 @@ class AdminReportsView(APIView):
             )
 
         
-        except Exception as error:
-            print("Error generating admin reports:", error)
+        except Exception:
+            logger.exception(
+                "Unexpected error while generating admin reports."
+            )
 
             return Response(
                 {
-                    'error': 'Unable to generate admin reports.'
+                    'error': 'Unable to generate admin reports. Please try again.'
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
@@ -587,15 +637,17 @@ class AdminExamPerformanceView(APIView):
 
             return Response(performance_data)
 
-        except Exception as e:
+        except Exception:
+            logger.exception(
+                "Unexpected error while retrieving admin exam performance."
+            )
 
             return Response(
                 {
-                    'error': 'Unable to retrieve overall exam performance.',
-                    'details': str(e)
+                    'error': 'Unable to retrieve overall exam performance. Please try again.'
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )     
+            )
 
 class AdminStudentPerformanceView(APIView):
 
@@ -669,15 +721,17 @@ class AdminStudentPerformanceView(APIView):
             return Response(performance_data)
 
         
-        except Exception as error:
-            print("Error retrieving student performance:", error)
+        except Exception:
+            logger.exception(
+                "Unexpected error while retrieving admin student performance."
+            )
 
             return Response(
                 {
-                    'error': 'Unable to retrieve student performance.'
+                    'error': 'Unable to retrieve student performance. Please try again.'
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )       
+            )    
 
 class AdminStudentPerformanceHistoryView(APIView):
 
@@ -746,16 +800,25 @@ class AdminStudentPerformanceHistoryView(APIView):
             }, status=status.HTTP_200_OK)
 
         
-        except Exception as error:
-            print("Error retrieving student performance history:", error)
+        except Http404:
+            return Response(
+                {
+                    'error': 'Student not found.'
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        except Exception:
+            logger.exception(
+                "Unexpected error while retrieving student performance history."
+            )
 
             return Response(
                 {
-                    'error': 'Unable to retrieve student performance history.'
+                    'error': 'Unable to retrieve student performance history. Please try again.'
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
-                    
 
 
 
