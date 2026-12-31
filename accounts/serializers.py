@@ -1,6 +1,8 @@
 from django.db import transaction,IntegrityError
 from rest_framework import serializers
 from .models import CustomUser
+import logging
+logger = logging.getLogger(__name__)
 
 # Used to display user details
 class UserSerializer(serializers.ModelSerializer):
@@ -69,7 +71,6 @@ class AdminUserSerializer(serializers.ModelSerializer):
         read_only_fields = ['id']
 
     def create(self, validated_data):
-
         password = validated_data.pop('password', None)
 
         if not password:
@@ -83,15 +84,22 @@ class AdminUserSerializer(serializers.ModelSerializer):
                     password=password,
                     **validated_data
                 )
+
             return user
 
         except IntegrityError:
+            logger.exception("Database conflict while creating a user.")
             raise serializers.ValidationError({
                 'username': 'A user with these details already exists.'
             })
 
-    def update(self, instance, validated_data):
+        except Exception:
+            logger.exception("Unexpected error while creating a user.")
+            raise serializers.ValidationError({
+                'detail': 'Unable to create user. Please try again.'
+            })
 
+    def update(self, instance, validated_data):
         password = validated_data.pop('password', None)
 
         try:
@@ -108,6 +116,13 @@ class AdminUserSerializer(serializers.ModelSerializer):
             return instance
 
         except IntegrityError:
+            logger.exception("Database conflict while updating a user.")
             raise serializers.ValidationError({
                 'error': 'Unable to update user due to a database conflict.'
+            })
+
+        except Exception:
+            logger.exception("Unexpected error while updating a user.")
+            raise serializers.ValidationError({
+                'detail': 'Unable to update user. Please try again.'
             })

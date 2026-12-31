@@ -30,11 +30,16 @@ export class Auth {
         });
     }
 
-    getProfile(): Observable <UserProfile> {
-        const token=localStorage.getItem('access_token');
+    getProfile(): Observable<UserProfile> {
 
-        const headers=new HttpHeaders({
-            Authorization:`Bearer ${token}`
+        const token = localStorage.getItem('access_token');
+
+        if (!token) {
+            throw new Error('Access token not found. Please log in again.');
+        }
+
+        const headers = new HttpHeaders({
+            Authorization: `Bearer ${token}`
         });
 
         return this.http.get<UserProfile>(

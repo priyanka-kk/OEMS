@@ -8,6 +8,14 @@
 
   <div *ngIf="errorMessage" class="alert alert-danger">
     {{ errorMessage }}
+
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-danger ms-3"
+      (click)="loadExams()"
+      [disabled]="isLoading">
+      Retry
+    </button>
   </div>
 
   <div *ngIf="!isLoading && !errorMessage && exams.length === 0">
@@ -72,6 +80,14 @@
 
 <div *ngIf="resultsError" class="alert alert-danger">
   {{ resultsError }}
+
+  <button
+    type="button"
+    class="btn btn-sm btn-outline-danger ms-3"
+    (click)="loadStudentResults()"
+    [disabled]="isResultsLoading">
+    Retry
+  </button>
 </div>
 
 <div

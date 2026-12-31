@@ -21,6 +21,7 @@ export class Login {
   private router=inject(Router);
 
   errorMessage = '';
+  isLoading = false;
 
   loginForm = new FormGroup({
     username: new FormControl('', Validators.required),
@@ -30,7 +31,12 @@ export class Login {
   
   onSubmit() {
 
+    this.errorMessage = '';
 
+    if (this.isLoading) {
+      return;
+    }
+    
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
       return;
@@ -38,18 +44,23 @@ export class Login {
 
     const username = this.loginForm.value.username!;
     const password = this.loginForm.value.password!;
+    this.isLoading=true;
 
     this.auth.login(username, password).subscribe({
       next: (response) => {
+        
 
-      // Store JWT tokens
-      localStorage.setItem('access_token', response.access);
-      localStorage.setItem('refresh_token', response.refresh);
+
+        // Store JWT tokens
+        localStorage.setItem('access_token', response.access);
+        localStorage.setItem('refresh_token', response.refresh);
 
       // Get logged-in user profile
       this.auth.getProfile().subscribe({
 
         next: (user) => {
+
+          this.isLoading = false;
 
           console.log('Logged-in user:', user);
           console.log('User role:', user.role);
@@ -70,6 +81,12 @@ export class Login {
         },
 
         error: (error) => {
+
+          this.isLoading = false;
+
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
+
           console.error('Profile loading failed:', error);
           this.errorMessage = 'Unable to load user profile.';
         }
@@ -79,9 +96,13 @@ export class Login {
     },
 
     error: (error) => {
+
+      this.isLoading = false;
+
       console.error('Login failed:', error);
+
       this.errorMessage =
-        error.error?.detail || 'Invalid username or password';
+      error.error?.detail || 'Invalid username or password';
     }
   });
 }

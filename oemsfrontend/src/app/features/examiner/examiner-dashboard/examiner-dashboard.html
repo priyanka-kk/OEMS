@@ -88,8 +88,10 @@
     {{ performanceError }}
 
     <button
+      type="button"
       class="btn btn-sm btn-outline-danger ms-3"
-      (click)="loadExamPerformance()">
+      (click)="loadExamPerformance()"
+      [disabled]="isPerformanceLoading">
       Retry
     </button>
   </div>
@@ -183,8 +185,10 @@
   <div *ngIf="resultsError" class="alert alert-danger">
     {{ resultsError }}
     <button
+      type="button"
       class="btn btn-sm btn-outline-danger ms-3"
-      (click)="loadExaminerResults()">
+      (click)="loadExaminerResults()"
+      [disabled]="isResultsLoading">
       Retry
     </button>
   </div>

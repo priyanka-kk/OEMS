@@ -457,6 +457,46 @@ h4 {
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
 }
 
+/* Assign Questions to Exam - Header Fix */
+.card-header {
+  background-color: #243b55 !important;
+  color: #ffffff !important;
+  padding: 20px 25px !important;
+  min-height: auto;
+}
+
+.card-header h5,
+.card-header h4,
+.card-header h3,
+.card-header h2 {
+  color: #ffffff !important;
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Compact assignment section */
+.card-body {
+  padding: 25px !important;
+}
+
+/* Assignment dropdown */
+.card-body .form-select {
+  min-height: 45px;
+}
+
+/* Assignment button */
+.card-body .btn-primary {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  margin-top: 15px;
+}
+
+.card-body .btn-primary:hover {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
 
 
 
