@@ -110,24 +110,40 @@ export class UserService {
 
   // Create user
   createUser(userData: CreateUser): Observable<User> {
-    return this.http.post<User>(
-      this.apiUrl,
-      userData,
-      { headers: this.getHeaders() }
-    ).pipe(
-      catchError(error => this.handleError(error))
-    );
+    try {
+      return this.http.post<User>(
+        this.apiUrl,
+        userData,
+        { headers: this.getHeaders() }
+      ).pipe(
+        catchError(error => this.handleError(error))
+      );
+    } catch (error) {
+      return throwError(() =>
+        error instanceof Error
+          ? error
+          : new Error('Unable to create user.')
+      );
+    }
   }
 
   // Update user
   updateUser(id: number, userData: UpdateUser): Observable<User> {
-    return this.http.patch<User>(
-      `${this.apiUrl}${id}/`,
-      userData,
-      { headers: this.getHeaders() }
-    ).pipe(
-      catchError(error => this.handleError(error))
-    );
+    try {
+      return this.http.patch<User>(
+        `${this.apiUrl}${id}/`,
+        userData,
+        { headers: this.getHeaders() }
+      ).pipe(
+        catchError(error => this.handleError(error))
+      );
+    } catch (error) {
+      return throwError(() =>
+        error instanceof Error
+          ? error
+          : new Error('Unable to update user.')
+      );
+    }
   }
 
   // Delete user

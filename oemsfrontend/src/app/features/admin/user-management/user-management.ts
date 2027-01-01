@@ -65,35 +65,34 @@ export class UserManagement implements OnInit {
 
   // Load all users
   loadUsers(): void {
-  this.isLoading = true;
-  this.errorMessage = '';
-  this.cdr.markForCheck();
+    this.isLoading = true;
+    this.errorMessage = '';
 
-  this.userService.getUsers().subscribe({
-    next: (response: User[]) => {
-      this.users = response;
-      this.isLoading = false;
+    this.userService.getUsers().subscribe({
+      next: (response: User[]) => {
+        this.users = response;
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
 
-      console.log('Users loaded:', this.users.length);
+      error: (error: Error) => {
+        console.error('Loading users failed:', error);
 
-      this.cdr.markForCheck();
-    },
-
-    error: (error: Error) => {
-      console.error('Loading users failed:', error);
-
-      this.errorMessage = error.message;
-      this.isLoading = false;
-
-      this.cdr.markForCheck();
-    }
-  });
-}
+        this.errorMessage = error.message;
+        this.isLoading = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
   // Create a new user or update an existing user
   saveUser(): void {
 
     this.errorMessage = '';
     this.successMessage = '';
+
+    if (this.isSaving) {
+      return;
+    }
 
     if (this.userForm.invalid) {
       this.userForm.markAllAsTouched();
@@ -219,23 +218,24 @@ export class UserManagement implements OnInit {
   }
 
   //delete user
-
   deleteUser(user: User): void {
 
-  // Prevent accidental deletion
-  const confirmed = window.confirm(
-    `Are you sure to delete this user "${user.username}"?`
-  );
+    if (this.isSaving) {
+      return;
+    }
 
-  if (!confirmed) {
-    return;
-  }
+    const confirmed = window.confirm(
+      `Are you sure you want to delete user "${user.username}"?`
+    );
 
-  this.errorMessage = '';
-  this.successMessage = '';
-  this.isSaving = true;
+    if (!confirmed) {
+      return;
+    } 
 
-  try {
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.isSaving = true;
+
     this.userService.deleteUser(user.id).subscribe({
 
       next: () => {
@@ -244,7 +244,6 @@ export class UserManagement implements OnInit {
 
         this.isSaving = false;
 
-        // Clear the form if the deleted user was being edited
         if (this.editingUserId === user.id) {
           this.cancelEdit();
         }
@@ -254,16 +253,11 @@ export class UserManagement implements OnInit {
 
       error: (error: Error) => {
         console.error('User deletion failed:', error);
+
         this.errorMessage = error.message;
         this.isSaving = false;
       }
 
     });
-  } catch (error) {
-    console.error('Unexpected deletion error:', error);
-    this.errorMessage = 'Unable to delete user.';
-    this.isSaving = false;
   }
-}
-
 }
